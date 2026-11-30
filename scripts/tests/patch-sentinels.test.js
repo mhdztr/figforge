@@ -7,7 +7,8 @@ const root = path.resolve(__dirname, '../..');
 const buildScript = fs.readFileSync(path.join(root, 'build.sh'), 'utf8');
 const has = (text) => assert.ok(buildScript.includes(text), `build.sh missing: ${text}`);
 
-// Regression guard for the Phase 1 (Figma 126.12.7) fixes.
+// Regression guard for the Phase 1 fixes (baseline 126.12.7, re-verified
+// against the tracked 126.12.8 client).
 //
 // Three patches used to silently no-op because:
 //   1. bare `"` inside a bash `node -e "..."` string gets stripped, so the

@@ -1,0 +1,10 @@
+// Recorded minified fragments from Figma Desktop 126.12.8 app.asar/main.js.
+// Used to verify that the patch regexes in build.sh still match real targets.
+e={...CS,backgroundColor:FN(),title:V.name,show:!1,frame:!1,titleBarStyle:"hidden",...se&&{trafficLightPosition:ys.startsW
+process.platform==="win32"&&(this.windowsAppMenu=Dt.Menu.buildFromTemplate(dnt({pluginMenuData:e,editorType:C
+async handleCommandLineArgs(e){let n=e.slice(1),i=[],s=process.platform==="linux";for(let r=0;r<n.length;r++){let o=n[r];if(!(!Xt.app.isPackaged&&/(?:^|[/\\])electron\.js$/.test(o))){if(s&&o.startsWith("-")){!o.includes("=")&&r+1<n.length&&!n[r+1].startsWith("-")&&r++;co
+this.electronTray.setToolTip(V.name),this.electronTray.on("right-click",()=>{this.electronTray?.popUpContextMenu(Dnt())}),this.electr
+e.setAlwaysOnTop(!0,"pop-up-menu"),e.webContents.on("will-navigate",this.onWillNavigate),e.webContents.on("
+function Xz(){return process.platform!=="win32"?!1:_e.isSystemDarkMode()}
+tt&&this.themeCallback&&Bs.nativeTheme.addListener("updated",this.themeCallback)
+tt&&this.themeCallback&&Bs.nativeTheme.removeListener("updated",this.themeCallback)

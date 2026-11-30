@@ -6,10 +6,10 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '../..');
 const buildScript = fs.readFileSync(path.join(root, 'build.sh'), 'utf8');
 const mainJs = fs.readFileSync(
-  path.join(__dirname, 'fixtures/main-js-126.12.7.txt'), 'utf8');
+  path.join(__dirname, 'fixtures/main-js-126.12.8.txt'), 'utf8');
 
 // Read the regex literals straight out of build.sh: if a future edit changes a
-// pattern so it no longer matches recorded 126.12.7 code, this test fails.
+// pattern so it no longer matches recorded 126.12.8 code, this test fails.
 function patternFromBuild(name) {
   const match = buildScript.match(new RegExp(`^const ${name} = (/.*/[gimsuy]*);\\s*$`, 'm'));
   assert.ok(match, `build.sh has no regex literal named ${name}`);
