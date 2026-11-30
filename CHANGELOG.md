@@ -15,8 +15,6 @@ New upstream Figma Desktop client, detected by the daily version watch on 2026-1
 ### Changed
 
 - Rebased `TRACKED_VERSION`, version-pinned fixtures, tests and docs to `126.12.8`. The `126.12.7` fixtures are retained only for the legacy tray-shape regression test.
-- Added the `figforge-desktop` PyPI wrapper in `pypi/` with a `figforge` CLI (`install`, `launch`, `status`, `list`, `uninstall`). It downloads the release AppImage and verifies it against `SHA256SUMS`; no binary is bundled on PyPI.
-- Added `.github/workflows/publish-pypi.yml` using PyPI OIDC trusted publishing — no token is stored in repository secrets.
 - Added a durable Contributors section to the README so maintainer credit is visible even when GitHub's lazy sidebar widget does not render.
 
 ### Verified

@@ -292,7 +292,7 @@ The daily watcher fired correctly on 2026-11-26 and opened [issue #3](https://gi
 
 `TRACKED_VERSION` and all version-pinned fixtures were rebased to `126.12.8`; the 126.12.7 fixtures are retained for the legacy tray-shape regression test.
 
-[v126.12.8](https://github.com/mhdztr/figforge/releases/tag/v126.12.8) was published on 2026-11-30 with all three artifacts and `SHA256SUMS`; the downloaded assets verified `OK`. Issue #3 was closed and discussion #2 updated. The PyPI OIDC job reached the token-exchange step but needs the one-time trusted-publisher entry on pypi.org (see [MAINTENANCE.md §10a](MAINTENANCE.md#10a-pypi-wrapper-release)).
+[v126.12.8](https://github.com/mhdztr/figforge/releases/tag/v126.12.8) was published on 2026-11-30 with all three artifacts and `SHA256SUMS`; the downloaded assets verified `OK`. Issue #3 was closed and discussion #2 updated.
 
 ---
 
@@ -406,7 +406,7 @@ The only thing that changes between versions is the version number and whatever 
 | 2026-11-23 | Pin `@electron/asar` 4.2.0 | Higher versions reject Figma's `-1000` header entries |
 | 2026-11-23 | Fast-path execution (no agent pipeline) for Phase 0 | User-selected workflow |
 | 2026-11-23 | Remove inherited Telegram/OpenClaw workflow | Upstream-only secrets and self-hosted runner are absent here; every issue/discussion event failed at startup |
-| 2026-11-30 | Publish a lightweight `figforge-desktop` PyPI wrapper, not the binaries | PyPI stores the downloader/launcher only; AppImage/deb/rpm stay on GitHub Releases and are checksum-verified at install time |
+| 2026-11-30 | Do not publish a PyPI wrapper that downloads the Figma binary | Avoids redistributing or implying rights over proprietary Figma software; binaries stay on GitHub Releases with verified checksums |
 | 2026-11-30 | Add an explicit Contributors section to the README | GitHub's sidebar widget loads lazily and can look empty; the README and Contributors graph give a durable, visible credit trail |
 
 ---

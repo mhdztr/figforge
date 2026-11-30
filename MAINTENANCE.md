@@ -258,41 +258,6 @@ Then verify with `dpkg -s` / `rpm -q`, confirm `/usr/bin/figma-desktop` and the 
 
 ---
 
-## 10a. PyPI wrapper release
-
-The `figforge-desktop` Python package lives in [`pypi/`](pypi/). It contains only a
-dependency-free downloader/launcher; the Figma binary stays on GitHub Releases.
-
-**One-time setup (workflow is in the repo; the pypi.org side is a manual step):**
-
-1. On <https://pypi.org/manage/account/publishing/>, add a **pending publisher**
-   (this creates the project on first successful upload):
-   PyPI project name `figforge-desktop`, owner `mhdztr`, repository `figforge`,
-   workflow filename `publish-pypi.yml`, environment `pypi`. (PyPI's
-   "Workflow name" field takes the YAML filename, not the `name:` title.)
-   No API token is stored in GitHub secrets. Until this is done the publish job fails with
-   `invalid-publisher`; re-run it from the Actions tab afterwards.
-2. The workflow is `.github/workflows/publish-pypi.yml`. Publishing a GitHub
-   Release (or `workflow_dispatch` with a `tag`) triggers it.
-3. The tag is converted to a PEP 440 version: `v126.12.8` → `126.12.8`;
-   build-only tags `v126.12.8-r1` → `126.12.8.post1`.
-
-**Per-release checks:**
-
-```bash
-cd pypi
-python3 -m unittest discover -s tests -v
-python3 -m build
-python3 -m venv /tmp/figforge-pypi-check
-/tmp/figforge-pypi-check/bin/pip install dist/*.whl
-/tmp/figforge-pypi-check/bin/figforge --version
-```
-
-The publish job repeats these steps in CI before uploading via OIDC. Never
-commit `pypi/dist/` or `*.egg-info/` — both are ignored.
-
----
-
 ## 11. Failure signatures and first response
 
 | Symptom | Likely cause | First response |
@@ -322,5 +287,4 @@ commit `pypi/dist/` or `*.egg-info/` — both are ignored.
 | Smoke | `bash scripts/tests/appimage-smoke.sh` |
 | asar pin | `@electron/asar@4.2.0` (do not bump blindly) |
 | Version authority | installer nupkg, not `RELEASES` |
-| PyPI package | `figforge-desktop` in `pypi/`; `figforge` CLI; OIDC publish workflow |
 | Commit style | `feat:`, `fix:`, `chore:`, `docs:`, `test:`, `ci:`, `build:`, `refactor:` |

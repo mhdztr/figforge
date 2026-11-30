@@ -36,9 +36,7 @@
   &nbsp;
   <img src="https://img.shields.io/badge/Display-X11%20%7C%20Wayland-green?style=for-the-badge" alt="Display Server" />
   &nbsp;
-  <img src="https://img.shields.io/badge/Package-AppImage%20%7C%20deb%20%7C%20rpm%20%7C%20pip-purple?style=for-the-badge" alt="Packages" />
-  &nbsp;
-  <a href="https://pypi.org/project/figforge-desktop/"><img src="https://img.shields.io/pypi/v/figforge-desktop?style=for-the-badge&label=PyPI&color=blue" alt="PyPI version" /></a>
+  <img src="https://img.shields.io/badge/Package-AppImage%20%7C%20deb%20%7C%20rpm-purple?style=for-the-badge" alt="Packages" />
 </p>
 
 This project extracts the official Figma Desktop Windows installer, patches it for Linux compatibility, and packages it as an **AppImage**, **.deb**, or **.rpm**. You get the real desktop client experience: system tray icon, `figma://` protocol handling, MCP server support, native window frames, local font support, and offline file opening.
@@ -118,19 +116,7 @@ The app includes a built-in font helper, so AppImage, deb, and rpm builds expose
 
 This covers the normal font picker and the **Installed by you** flow. If you already run an external helper on that port, this app leaves it alone. You can point the desktop stub at another endpoint with `FIGMA_FONT_AGENT_URL`, disable external agent lookup with `FIGMA_FONT_AGENT_DISABLED=1`, or disable the built-in localhost helper with `FIGMA_BUILTIN_FONT_AGENT_DISABLED=1`.
 
-### Option 2: Install from PyPI
-
-A small `figforge-desktop` wrapper downloads the signed-off GitHub release and verifies its `SHA256SUMS` before launching. The Figma binary is **not** bundled in the Python package.
-
-```bash
-python3 -m pip install figforge-desktop
-figforge install
-figforge launch
-```
-
-The wrapper supports `install`, `launch`, `status`, `list` and `uninstall`; see [pypi/README.md](pypi/README.md) for details. It requires Linux x86_64 and FUSE for the AppImage.
-
-### Option 3: Build from Source
+### Option 2: Build from Source
 
 #### Prerequisites
 
