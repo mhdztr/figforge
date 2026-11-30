@@ -15,13 +15,13 @@
 </p>
 
 > [!IMPORTANT]
-> **Figma removes support for desktop versions six months after release.** If Figma shows a "will no longer work on 15 Dec" banner, your client version is about to be cut off by Figma's servers — upgrade to a current figforge build. This is a server-side gate, not a bug in the Linux client. See [ROADMAP.md](ROADMAP.md#1-why-this-project-exists).
+> **Figma removes support for desktop versions six months after release.** If Figma shows a "will no longer work on 15 Dec" banner, your client version is about to be cut off by Figma's servers. Upgrade to a current figforge build. This is a server-side gate, not a bug in the Linux client. See [ROADMAP.md](ROADMAP.md#1-why-this-project-exists).
 
 > [!NOTE]
-> This project is a continuation, not a replacement. The original author's license notice, commit history, and credit are preserved — see [ATTRIBUTION.md](ATTRIBUTION.md). The [roadmap](ROADMAP.md) and [maintenance runbook](MAINTENANCE.md) describe how releases are kept current with every Figma version.
+> This project is a continuation, not a replacement. The original author's license notice, commit history, and credit are preserved; see [ATTRIBUTION.md](ATTRIBUTION.md). The [roadmap](ROADMAP.md) and [maintenance runbook](MAINTENANCE.md) describe how releases are kept current with every Figma version.
 
 <p align="center">
-  Run the <b>real</b> Figma Desktop app on Linux — not a browser wrapper, not a web app,<br/>
+  Run the <b>real</b> Figma Desktop app on Linux, not a browser wrapper, not a web app,<br/>
   but the actual Electron-based desktop client with full functionality.
 </p>
 
@@ -43,17 +43,17 @@ This project extracts the official Figma Desktop Windows installer, patches it f
 
 ## Documentation
 
-- [CHANGELOG.md](CHANGELOG.md) — per-release notes, test matrix and known issues.
-- [ROADMAP.md](ROADMAP.md) — strategy, phases, risk register, and the continuous-release model.
-- [MAINTENANCE.md](MAINTENANCE.md) — the per-version runbook: version watch, patch sentinels, build, test, release.
-- [ATTRIBUTION.md](ATTRIBUTION.md) — upstream credit and license continuity.
+- [CHANGELOG.md](CHANGELOG.md): per-release notes, test matrix and known issues.
+- [ROADMAP.md](ROADMAP.md): strategy, phases, risk register, and the continuous-release model.
+- [MAINTENANCE.md](MAINTENANCE.md): the per-version runbook, covering version watch, patch sentinels, build, test, and release.
+- [ATTRIBUTION.md](ATTRIBUTION.md): upstream credit and license continuity.
 
 ## Contributors
 
-- **[@mhdztr](https://github.com/mhdztr)** — maintainer and primary contributor of figforge since 2026-11-23. GitHub credits 19 commits to this account (the earlier `Pinefeast` commits are matched by the same verified email).
-- **Upstream contributors** — [IliyaBrook](https://github.com/IliyaBrook) and the original contributors built the project this fork continues; their commit history is preserved.
+- **[@mhdztr](https://github.com/mhdztr)**: maintainer and primary contributor of figforge since 2026-11-23. GitHub credits 19 commits to this account (the earlier `Pinefeast` commits are matched by the same verified email).
+- **Upstream contributors**: [IliyaBrook](https://github.com/IliyaBrook) and the original contributors built the project this fork continues; their commit history is preserved.
 
-The full, always-current contributor breakdown is on the [Insights → Contributors graph](https://github.com/mhdztr/figforge/graphs/contributors). If the sidebar widget looks empty, reload the repository page — GitHub loads that widget after the initial page render.
+The full, always-current contributor breakdown is on the [Insights → Contributors graph](https://github.com/mhdztr/figforge/graphs/contributors). If the sidebar widget looks empty, reload the repository page; GitHub loads that widget after the initial page render.
 
 ## Why This Exists
 
@@ -77,21 +77,21 @@ Every other "Figma for Linux" project is just a browser window pretending to be 
 
 The build script performs a multi-stage pipeline:
 
-1. **Extract** — Downloads (or uses a local copy of) `FigmaSetup.exe`, unpacks the Squirrel/NuGet package to reach `app.asar`
-2. **Patch** — Applies Linux-specific fixes:
+1. **Extract**: Downloads (or uses a local copy of) `FigmaSetup.exe`, unpacks the Squirrel/NuGet package to reach `app.asar`
+2. **Patch**: Applies Linux-specific fixes:
    - Enables native window frames (Figma ships with `frame:false` for custom titlebar)
    - Stubs Windows/macOS native modules (`bindings.node`, `desktop_rust.node`) with JS equivalents
    - Spoofs the renderer User-Agent as Windows so Figma enables the desktop/local font flows
    - Starts a built-in Linux font helper and scans system/user font directories
    - Fixes `handleCommandLineArgs` to find `figma://` URLs in Linux's argv layout
    - Fixes Linux tray behavior, native frame sizing, menu visibility, and duplicate-tab handling
-3. **Package** — Bundles a matching Electron binary + patched `app.asar` into your chosen format
-4. **Integrate** — On first launch, the AppImage automatically registers a `.desktop` file and `figma://` URI handler
+3. **Package**: Bundles a matching Electron binary + patched `app.asar` into your chosen format
+4. **Integrate**: On first launch, the AppImage automatically registers a `.desktop` file and `figma://` URI handler
 
 ## Installation
 
 > [!IMPORTANT]
-> Figma ends support for older desktop clients on **15 December 2026**. If you are running a pre-June build, upgrade to [v126.12.8](https://github.com/mhdztr/figforge/releases/tag/v126.12.8) (or the latest release) before then. The December warning shown by old clients is a real server-side version gate — hiding it would not restore service. This project tracks new Figma clients so you always have a supported build.
+> Figma ends support for older desktop clients on **15 December 2026**. If you are running a pre-June build, upgrade to [v126.12.8](https://github.com/mhdztr/figforge/releases/tag/v126.12.8) (or the latest release) before then. The December warning shown by old clients is a real server-side version gate; hiding it would not restore service. This project tracks new Figma clients so you always have a supported build.
 
 ### Option 1: Download an Existing AppImage
 
@@ -121,9 +121,9 @@ This covers the normal font picker and the **Installed by you** flow. If you alr
 #### Prerequisites
 
 - **Node.js 22.12+** (or the script installs it locally)
-- **7z** — for extracting the Windows installer (`p7zip-full` on Debian/Ubuntu, `7zip` on Fedora)
-- **ImageMagick** — for icon conversion
-- **wget** — for downloading the installer
+- **7z**: for extracting the Windows installer (`p7zip-full` on Debian/Ubuntu, `7zip` on Fedora)
+- **ImageMagick**: for icon conversion
+- **wget**: for downloading the installer
 
 AppImage packaging uses SHA-256-verified appimagetool `1.9.1` and Type-2 runtime `20251108`. Building uses extract-and-run and does not require FUSE. Normal AppImage launch uses the bundled static FUSE support and a system `fusermount3` (or compatible `fusermount`) helper, without requiring `libfuse.so.2`. On hosts where FUSE mounting is unavailable, use `APPIMAGE_EXTRACT_AND_RUN=1 ./figma-desktop-<version>-<arch>.AppImage`. This runtime change addresses FUSE-related launch failures; browser selection and `figma://` OAuth callback configuration still need separate verification.
 
@@ -204,7 +204,7 @@ When Figma Desktop is running, it exposes an MCP (Model Context Protocol) server
 http://127.0.0.1:3845/mcp
 ```
 
-This is the same MCP endpoint available in the Windows/macOS clients. You can connect any MCP-compatible tool (Claude Code, Cursor, VS Code extensions, etc.) to interact with the running Figma instance — inspect documents, export assets, run code generation, and more.
+This is the same MCP endpoint available in the Windows/macOS clients. You can connect any MCP-compatible tool (Claude Code, Cursor, VS Code extensions, etc.) to interact with the running Figma instance: inspect documents, export assets, run code generation, and more.
 
 ## Display Server Support
 
@@ -249,7 +249,7 @@ This build includes enhancements not available in the official Figma Desktop cli
 
 ### Allow Duplicate Tabs
 
-In the official Figma client, clicking a file that's already open simply switches to the existing tab — there's no way to open the same file in two tabs side by side. This build adds a **"Allow Duplicate Tabs"** toggle in the system tray menu.
+In the official Figma client, clicking a file that's already open simply switches to the existing tab; there's no way to open the same file in two tabs side by side. This build adds a **"Allow Duplicate Tabs"** toggle in the system tray menu.
 
 **How to use:** Right-click the Figma icon in the system tray and check **"Allow Duplicate Tabs"**. Now clicking any file (from Home, Starred, Recents, or anywhere) will always open it in a new tab, even if it's already open. Uncheck to restore the default behavior.
 
@@ -275,7 +275,7 @@ Figma Desktop includes built-in DevTools accessible via keyboard shortcuts (menu
 
 | Shortcut           | What it opens                                                        |
 | ------------------ | -------------------------------------------------------------------- |
-| `Ctrl+Alt+I`       | DevTools for the **active tab** (editor, files — main Figma content) |
+| `Ctrl+Alt+I`       | DevTools for the **active tab** (editor, files, the main Figma content) |
 | `Shift+Ctrl+Alt+I` | DevTools for the **shell** (window frame, tab bar, sidebar)          |
 
 > **Tip:** The menu bar is hidden by default. Press `Alt` to toggle it and access **Help → Troubleshooting** for additional debug options including saving debug info, network logs, and performance logs.
@@ -296,25 +296,27 @@ figma-desktop-linux/
     build-deb-package.sh            # Debian packaging
     build-rpm-package.sh            # RPM packaging
   .github/workflows/
+    version-watch.yml               # Daily upstream version drift check
+    release-matrix.yml              # AppImage, deb and rpm release builds
     font-enum-tests.yml             # Unit tests for the local font implementation
-    global-workflows.yml            # Telegram, stale issue, and issue triage workflows
+    installer-update-tests.yml      # Regression tests against real installer builds
 ```
 
 ### What Gets Patched
 
-- **Window shell** — forces native frames, hides the Windows caption buttons, keeps the menu bar hidden by default, and fixes stale content bounds after Linux tiling/maximize events.
-- **Native modules** — redirects `bindings.node` and `desktop_rust.node` imports to `figma-native-stub.js`, including the `bindings_worker.js` utility process used for font enumeration.
-- **Local fonts** — starts a built-in localhost helper at `127.0.0.1:44950` with `/figma/version`, `/figma/font-files`, and `/figma/font-file`, backed by the pure JS scanner in `scripts/font-enum/`.
-- **Linux argument handling** — rewrites `handleCommandLineArgs` so `figma://` URLs and file paths are found even when Electron inserts Linux launcher flags before the app path.
-- **Tray integration** — fixes right-click context menus on Linux, adds the persistent **Allow Duplicate Tabs** toggle, and keeps tray notifications debuggable with `FIGMA_DEBUG=1`.
-- **Package entrypoint** — updates the packaged `package.json` to load `frame-fix-wrapper.js` before Figma's original entry point.
+- **Window shell**: forces native frames, hides the Windows caption buttons, keeps the menu bar hidden by default, and fixes stale content bounds after Linux tiling/maximize events.
+- **Native modules**: redirects `bindings.node` and `desktop_rust.node` imports to `figma-native-stub.js`, including the `bindings_worker.js` utility process used for font enumeration.
+- **Local fonts**: starts a built-in localhost helper at `127.0.0.1:44950` with `/figma/version`, `/figma/font-files`, and `/figma/font-file`, backed by the pure JS scanner in `scripts/font-enum/`.
+- **Linux argument handling**: rewrites `handleCommandLineArgs` so `figma://` URLs and file paths are found even when Electron inserts Linux launcher flags before the app path.
+- **Tray integration**: fixes right-click context menus on Linux, adds the persistent **Allow Duplicate Tabs** toggle, and keeps tray notifications debuggable with `FIGMA_DEBUG=1`.
+- **Package entrypoint**: updates the packaged `package.json` to load `frame-fix-wrapper.js` before Figma's original entry point.
 
 ## Known Limitations
 
-- **No auto-updates** — The Squirrel updater is Windows-only. Rebuild to update to a new version.
-- **No eyedropper tool** — Requires native screen capture (`bindings.node`), which is stubbed.
-- **x86_64 only** — Figma's Windows installer is x86_64-only.
-- **Font preview endpoint is not implemented** — Fonts load through the built-in helper, but `/figma/font-preview` currently returns 404.
+- **No auto-updates**: The Squirrel updater is Windows-only. Rebuild to update to a new version.
+- **No eyedropper tool**: Requires native screen capture (`bindings.node`), which is stubbed.
+- **x86_64 only**: Figma's Windows installer is x86_64-only.
+- **Font preview endpoint is not implemented**: Fonts load through the built-in helper, but `/figma/font-preview` currently returns 404.
 
 ## License
 
