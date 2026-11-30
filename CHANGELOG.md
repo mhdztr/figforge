@@ -2,6 +2,28 @@
 
 All notable changes to **figforge** are documented here. Each entry tracks one Figma Desktop client release; the app itself remains Figma Desktop, with Figma's name, icon and interface unchanged.
 
+## [126.12.8] — 2026-11-30
+
+New upstream Figma Desktop client, detected by the daily version watch on 2026-11-26 (issue #3). The installer-embedded nupkg `Figma-126.12.8-full.nupkg` is authoritative; `RELEASES` still reported `126.11.11` and was ignored as designed.
+
+| Component | Version |
+| --- | --- |
+| Figma Desktop | `126.12.8` |
+| Electron | `44.11.5` |
+| Chromium | `152.0.7977.169` |
+
+### Changed
+
+- Rebased `TRACKED_VERSION`, version-pinned fixtures, tests and docs to `126.12.8`. The `126.12.7` fixtures are retained only for the legacy tray-shape regression test.
+- Added the `figforge-desktop` PyPI wrapper in `pypi/` with a `figforge` CLI (`install`, `launch`, `status`, `list`, `uninstall`). It downloads the release AppImage and verifies it against `SHA256SUMS`; no binary is bundled on PyPI.
+- Added `.github/workflows/publish-pypi.yml` using PyPI OIDC trusted publishing — no token is stored in repository secrets.
+- Added a durable Contributors section to the README so maintainer credit is visible even when GitHub's lazy sidebar widget does not render.
+
+### Verified
+
+- 85 Node tests (83 pass, 2 skipped), 15 Python tests, `bash -n` and `shellcheck` clean.
+- Clean AppImage build from the real `FigmaSetup.exe`: all patch sentinels matched (99 files extracted, 6 skipped); native frames, Linux menu, modern tray, tray-window CSS and upstream argv detection all applied.
+
 ## [126.12.7-r2] — 2026-11-23
 
 Build-only revision of `126.12.7`; no change to the Figma client, Electron or Chromium. Artifact checksums were verified from the published release.
@@ -103,6 +125,7 @@ First tracked release of the maintained fork. The `RELEASES` manifest still adve
 - Issue #23 (canvas corruption on Fedora 44 / Mesa 26) expected to be resolved by Chromium 152, not yet verified.
 - Users on builds older than June 2026 should upgrade before Figma's **15 December** support cutoff. This release tracks the current client; the December notice shown by older builds is a real server-side version gate, so it is deliberately not hidden by a UI patch.
 
+[126.12.8]: https://github.com/mhdztr/figforge/releases/tag/v126.12.8
 [126.12.7-r2]: https://github.com/mhdztr/figforge/releases/tag/v126.12.7-r2
 [126.12.7-r1]: https://github.com/mhdztr/figforge/releases/tag/v126.12.7-r1
 [126.12.7]: https://github.com/mhdztr/figforge/releases/tag/v126.12.7

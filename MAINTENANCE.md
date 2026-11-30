@@ -25,9 +25,9 @@ Manual equivalent and deeper cross-check:
 
 ```bash
 ./figma-version-tool.sh --json
-# Example observed 2026-11-23:
-# Warning: RELEASES (126.11.11) and installer (126.12.7) differ; selecting installer version.
-# {"manifest_version":"126.11.11","installer_version":"126.12.7","selected_version":"126.12.7"}
+# Example observed 2026-11-30:
+# Note: RELEASES (126.11.11) lags installer (126.12.8).
+# {"manifest_version":"126.11.11","installer_version":"126.12.8","selected_version":"126.12.8","tracked_version":"126.12.8","drift":false}
 ```
 
 **Rule:** `installer_version` is authoritative. A mismatch with `manifest_version` is expected when CloudFront hasn't refreshed; log it, do not "fix" it.
@@ -48,7 +48,7 @@ If `selected_version` already matches the latest release tag (`git tag --sort=-v
 ```bash
 git switch master
 git pull --ff-only
-git switch -c release/<version>      # e.g. release/126.12.7
+git switch -c release/<version>      # e.g. release/126.12.8
 ```
 
 ---
@@ -70,7 +70,7 @@ Download and unpack the nupkg in a scratch dir, then record:
 
 These are the literal strings the build's `sed` patches operate on. If any count is `0`, the patch is a silent no-op and **must** be repaired before releasing.
 
-| File | Pattern | Baseline count (126.12.7) | Purpose |
+| File | Pattern | Baseline count (126.12.7; re-verified 126.12.8) | Purpose |
 | --- | --- | --- | --- |
 | `main.js` | `frame:!1` | 6 | Force native window frames |
 | `main.js` | `frame:!0` | 0 | Alternative minified false (informational) |
@@ -258,6 +258,37 @@ Then verify with `dpkg -s` / `rpm -q`, confirm `/usr/bin/figma-desktop` and the 
 
 ---
 
+## 10a. PyPI wrapper release
+
+The `figforge-desktop` Python package lives in [`pypi/`](pypi/). It contains only a
+dependency-free downloader/launcher; the Figma binary stays on GitHub Releases.
+
+**One-time setup (already done in the repo; verify on pypi.org):**
+
+1. Create a PyPI project named `figforge-desktop` and add a trusted publisher:
+   owner `mhdztr`, repository `figforge`, workflow `Publish to PyPI`,
+   environment `pypi`. No API token is stored in GitHub secrets.
+2. The workflow is `.github/workflows/publish-pypi.yml`. Publishing a GitHub
+   Release (or `workflow_dispatch` with a `tag`) triggers it.
+3. The tag is converted to a PEP 440 version: `v126.12.8` → `126.12.8`;
+   build-only tags `v126.12.8-r1` → `126.12.8.post1`.
+
+**Per-release checks:**
+
+```bash
+cd pypi
+python3 -m unittest discover -s tests -v
+python3 -m build
+python3 -m venv /tmp/figforge-pypi-check
+/tmp/figforge-pypi-check/bin/pip install dist/*.whl
+/tmp/figforge-pypi-check/bin/figforge --version
+```
+
+The publish job repeats these steps in CI before uploading via OIDC. Never
+commit `pypi/dist/` or `*.egg-info/` — both are ignored.
+
+---
+
 ## 11. Failure signatures and first response
 
 | Symptom | Likely cause | First response |
@@ -287,4 +318,5 @@ Then verify with `dpkg -s` / `rpm -q`, confirm `/usr/bin/figma-desktop` and the 
 | Smoke | `bash scripts/tests/appimage-smoke.sh` |
 | asar pin | `@electron/asar@4.2.0` (do not bump blindly) |
 | Version authority | installer nupkg, not `RELEASES` |
+| PyPI package | `figforge-desktop` in `pypi/`; `figforge` CLI; OIDC publish workflow |
 | Commit style | `feat:`, `fix:`, `chore:`, `docs:`, `test:`, `ci:`, `build:`, `refactor:` |
