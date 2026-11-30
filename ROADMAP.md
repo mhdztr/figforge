@@ -2,12 +2,12 @@
 
 | Field | Value |
 | --- | --- |
-| **Status** | Active — Phase 0 complete, Phase 1 ready to begin |
+| **Status** | Active — Phases 0–4 complete; continuous release train running |
 | **Owner** | `mhdztr` |
 | **Created** | 2026-11-23 |
-| **Last updated** | 2026-11-23 |
+| **Last updated** | 2026-11-30 |
 | **Source of truth** | This file for strategy; [`MAINTENANCE.md`](MAINTENANCE.md) for the per-version runbook |
-| **Target client (current)** | Figma Desktop **126.12.7** (Electron **44.11.3**, Chromium **152.0.7977.169**) |
+| **Target client (current)** | Figma Desktop **126.12.8** (Electron **44.11.5**, Chromium **152.0.7977.169**) |
 | **Hard deadline** | Before Figma's **15 December** support cutoff for the version in the wild |
 
 ---
@@ -42,7 +42,8 @@ On 2026-11-23 the two upstream version sources disagreed:
 | Source | Version | Last-modified | Detail |
 | --- | --- | --- | --- |
 | `https://desktop.figma.com/win/RELEASES` | 126.11.11 | 2026-11-17T00:40:54Z | CloudFront-served, cached (`age ~29365s`, `max-age=86400`) |
-| `https://desktop.figma.com/win/FigmaSetup.exe` | **126.12.7** | 2026-11-18T21:36:09Z | Embedded nupkg `Figma-126.12.7-full.nupkg`, 161,210,936 bytes |
+| `https://desktop.figma.com/win/FigmaSetup.exe` | **126.12.8** | 2026-11-25T19:06:03Z | Embedded nupkg `Figma-126.12.8-full.nupkg`, 162,340,120 bytes |
+| `https://desktop.figma.com/win/FigmaSetup.exe` | 126.12.7 (previous) | 2026-11-18T21:36:09Z | Embedded nupkg `Figma-126.12.7-full.nupkg`, 161,210,936 bytes |
 
 The installer is newer and authoritative. `scripts/figma-version-common.sh` + `build.sh` already implement exactly the right policy: parse both, warn on mismatch, **select the installer version**. This behaviour must be preserved and covered by a regression test (Phase 3).
 
@@ -277,6 +278,20 @@ Release tracker: [mhdztr/figforge#1](https://github.com/mhdztr/figforge/issues/1
 
 **Packaging strategy note:** the host is EndeavourOS with no passwordless sudo and no `dpkg-deb`/`rpmbuild`. Docker is available, so native packages are built inside Debian/Fedora containers using the same `build.sh` and the same local `FigmaSetup.exe` as the AppImage. This gives real dpkg/rpm toolchain verification without modifying the host.
 
+### 6.2 Continuous release train — 126.12.8 (2026-11-30)
+
+The daily watcher fired correctly on 2026-11-26 and opened [issue #3](https://github.com/mhdztr/figforge/issues/3) when the installer moved to `126.12.8` (published 2026-11-25). `RELEASES` still reported `126.11.11`, so the installer-authoritative rule was applied again.
+
+| Check | Result |
+| --- | --- |
+| Installer | `Figma-126.12.8-full.nupkg`, 162,340,120 bytes, `Last-Modified: 2026-11-25T19:06:03Z` |
+| Electron / Chromium | `44.11.5` / `152.0.7977.169` — patch-level Electron bump, Chromium unchanged |
+| Patch sentinels | All baseline counts match; 99 files extracted / 6 skipped |
+| AppImage build | Exit 0; native frames, Linux menu, modern tray, tray-window CSS and upstream argv detection all reported success |
+| Tests | 85 tests: 83 pass, 0 fail, 2 skipped |
+
+`TRACKED_VERSION` and all version-pinned fixtures were rebased to `126.12.8`; the 126.12.7 fixtures are retained for the legacy tray-shape regression test.
+
 ---
 
 ## 7. Phase 3 — Automation and guardrails
@@ -290,12 +305,12 @@ Release tracker: [mhdztr/figforge#1](https://github.com/mhdztr/figforge/issues/1
 | `release-matrix` | [45182235520](https://github.com/mhdztr/figforge/actions/runs/45182235520) | Pass — AppImage (52s), deb (1m16s), rpm (3m27s) built from one installer; all `SHA256SUMS` verified |
 | `installer-update-tests` | [45182900634](https://github.com/mhdztr/figforge/actions/runs/45182900634) | Pass — 75 tests (73 pass / 0 fail / 2 skipped), shell syntax, shellcheck, version pin, AppImage smoke |
 
-Only the first scheduled cron execution remains to be observed.
+The scheduled cron has since run daily and correctly opened [drift issue #3](https://github.com/mhdztr/figforge/issues/3) when Figma published `126.12.8`.
 
 | ID | Work | Outcome | Implementation |
 | --- | --- | --- | --- |
 | 3.1 | Daily cron workflow polling `RELEASES` + installer nupkg; open/refresh a tracking issue on change | No version drift goes unnoticed | ✅ `.github/workflows/version-watch.yml`, `scripts/check-version-drift.sh`, `TRACKED_VERSION` |
-| 3.2 | Patch-sentinel test file (`scripts/tests/patch-targets.test.js`) fed by a captured asar fixture | Pattern loss fails CI immediately | ✅ `scripts/tests/patch-targets.test.js`, `scripts/tests/fixtures/main-js-126.12.7.txt` — extracts the actual regex literals from `build.sh` so changing a pattern breaks the test |
+| 3.2 | Patch-sentinel test file (`scripts/tests/patch-targets.test.js`) fed by a captured asar fixture | Pattern loss fails CI immediately | ✅ `scripts/tests/patch-targets.test.js`, fixtures for `126.12.8` (current) and `126.12.7` (legacy tray shape) — extracts the actual regex literals from `build.sh` so changing a pattern breaks the test |
 | 3.3 | Manifest-vs-installer mismatch regression test using recorded fixtures | §1.3 behaviour is locked in | ✅ `scripts/tests/version-drift.test.js`, `scripts/tests/fixtures/RELEASES.stale`, `nupkg-name.txt` |
 | 3.4 | Matrix build job (AppImage + deb + rpm) on release tags | Reproducible artifacts | ✅ `.github/workflows/release-matrix.yml` — one job per format from the same installer, version pin asserted |
 | 3.5 | Test gate: unit + shellcheck + smoke must pass before Release publish | G4 enforced mechanically | ✅ extended `.github/workflows/installer-update-tests.yml` (new tests, `check-version-drift.sh` lint, `TRACKED_VERSION` pin check) + checksum gate in `release-matrix.yml` |
@@ -389,6 +404,8 @@ The only thing that changes between versions is the version number and whatever 
 | 2026-11-23 | Pin `@electron/asar` 4.2.0 | Higher versions reject Figma's `-1000` header entries |
 | 2026-11-23 | Fast-path execution (no agent pipeline) for Phase 0 | User-selected workflow |
 | 2026-11-23 | Remove inherited Telegram/OpenClaw workflow | Upstream-only secrets and self-hosted runner are absent here; every issue/discussion event failed at startup |
+| 2026-11-30 | Publish a lightweight `figforge-desktop` PyPI wrapper, not the binaries | PyPI stores the downloader/launcher only; AppImage/deb/rpm stay on GitHub Releases and are checksum-verified at install time |
+| 2026-11-30 | Add an explicit Contributors section to the README | GitHub's sidebar widget loads lazily and can look empty; the README and Contributors graph give a durable, visible credit trail |
 
 ---
 

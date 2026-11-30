@@ -28,7 +28,7 @@
 <p align="center">
   <a href="https://github.com/mhdztr/figforge/releases/latest"><img src="https://img.shields.io/github/v/release/mhdztr/figforge?style=for-the-badge&label=Release&color=blue" alt="Release" /></a>
   &nbsp;
-  <a href="https://github.com/mhdztr/figforge/releases/tag/v126.12.7"><img src="https://img.shields.io/badge/Figma%20Desktop-126.12.7-1abc9c?style=for-the-badge" alt="Current Figma Desktop version" /></a>
+  <a href="https://github.com/mhdztr/figforge/releases/tag/v126.12.8"><img src="https://img.shields.io/badge/Figma%20Desktop-126.12.8-1abc9c?style=for-the-badge" alt="Current Figma Desktop version" /></a>
   &nbsp;
   <img src="https://img.shields.io/badge/Maintainer-mhdztr-blueviolet?style=for-the-badge" alt="Maintainer" />
   &nbsp;
@@ -36,7 +36,9 @@
   &nbsp;
   <img src="https://img.shields.io/badge/Display-X11%20%7C%20Wayland-green?style=for-the-badge" alt="Display Server" />
   &nbsp;
-  <img src="https://img.shields.io/badge/Package-AppImage%20%7C%20deb%20%7C%20rpm-purple?style=for-the-badge" alt="Packages" />
+  <img src="https://img.shields.io/badge/Package-AppImage%20%7C%20deb%20%7C%20rpm%20%7C%20pip-purple?style=for-the-badge" alt="Packages" />
+  &nbsp;
+  <a href="https://pypi.org/project/figforge-desktop/"><img src="https://img.shields.io/pypi/v/figforge-desktop?style=for-the-badge&label=PyPI&color=blue" alt="PyPI version" /></a>
 </p>
 
 This project extracts the official Figma Desktop Windows installer, patches it for Linux compatibility, and packages it as an **AppImage**, **.deb**, or **.rpm**. You get the real desktop client experience: system tray icon, `figma://` protocol handling, MCP server support, native window frames, local font support, and offline file opening.
@@ -47,6 +49,13 @@ This project extracts the official Figma Desktop Windows installer, patches it f
 - [ROADMAP.md](ROADMAP.md) — strategy, phases, risk register, and the continuous-release model.
 - [MAINTENANCE.md](MAINTENANCE.md) — the per-version runbook: version watch, patch sentinels, build, test, release.
 - [ATTRIBUTION.md](ATTRIBUTION.md) — upstream credit and license continuity.
+
+## Contributors
+
+- **[@mhdztr](https://github.com/mhdztr)** — maintainer and primary contributor of figforge since 2026-11-23. GitHub credits 19 commits to this account (the earlier `Pinefeast` commits are matched by the same verified email).
+- **Upstream contributors** — [IliyaBrook](https://github.com/IliyaBrook) and the original contributors built the project this fork continues; their commit history is preserved.
+
+The full, always-current contributor breakdown is on the [Insights → Contributors graph](https://github.com/mhdztr/figforge/graphs/contributors). If the sidebar widget looks empty, reload the repository page — GitHub loads that widget after the initial page render.
 
 ## Why This Exists
 
@@ -84,11 +93,11 @@ The build script performs a multi-stage pipeline:
 ## Installation
 
 > [!IMPORTANT]
-> Figma ends support for older desktop clients on **15 December 2026**. If you are running a pre-June build, upgrade to [v126.12.7-r2](https://github.com/mhdztr/figforge/releases/tag/v126.12.7-r2) (or the latest release) before then. The December warning shown by old clients is a real server-side version gate — hiding it would not restore service. This project tracks new Figma clients so you always have a supported build.
+> Figma ends support for older desktop clients on **15 December 2026**. If you are running a pre-June build, upgrade to [v126.12.8](https://github.com/mhdztr/figforge/releases/tag/v126.12.8) (or the latest release) before then. The December warning shown by old clients is a real server-side version gate — hiding it would not restore service. This project tracks new Figma clients so you always have a supported build.
 
 ### Option 1: Download an Existing AppImage
 
-Download the latest maintained AppImage, deb, or rpm from the [Releases](https://github.com/mhdztr/figforge/releases) page. Each release tracks a specific Figma Desktop version; see the release notes for the exact version and Electron build. The current tracked client is **Figma Desktop 126.12.7**, rebuilt as [v126.12.7-r2](https://github.com/mhdztr/figforge/releases/tag/v126.12.7-r2) ([release notes](https://github.com/mhdztr/figforge/releases/tag/v126.12.7-r2), [changelog](CHANGELOG.md)).
+Download the latest maintained AppImage, deb, or rpm from the [Releases](https://github.com/mhdztr/figforge/releases) page. Each release tracks a specific Figma Desktop version; see the release notes for the exact version and Electron build. The current tracked client is **Figma Desktop 126.12.8**, rebuilt as [v126.12.8](https://github.com/mhdztr/figforge/releases/tag/v126.12.8) ([release notes](https://github.com/mhdztr/figforge/releases/tag/v126.12.8), [changelog](CHANGELOG.md)).
 
 ```bash
 chmod +x figma-desktop-*.AppImage
@@ -109,7 +118,19 @@ The app includes a built-in font helper, so AppImage, deb, and rpm builds expose
 
 This covers the normal font picker and the **Installed by you** flow. If you already run an external helper on that port, this app leaves it alone. You can point the desktop stub at another endpoint with `FIGMA_FONT_AGENT_URL`, disable external agent lookup with `FIGMA_FONT_AGENT_DISABLED=1`, or disable the built-in localhost helper with `FIGMA_BUILTIN_FONT_AGENT_DISABLED=1`.
 
-### Option 2: Build from Source
+### Option 2: Install from PyPI
+
+A small `figforge-desktop` wrapper downloads the signed-off GitHub release and verifies its `SHA256SUMS` before launching. The Figma binary is **not** bundled in the Python package.
+
+```bash
+python3 -m pip install figforge-desktop
+figforge install
+figforge launch
+```
+
+The wrapper supports `install`, `launch`, `status`, `list` and `uninstall`; see [pypi/README.md](pypi/README.md) for details. It requires Linux x86_64 and FUSE for the AppImage.
+
+### Option 3: Build from Source
 
 #### Prerequisites
 

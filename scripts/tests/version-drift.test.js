@@ -23,7 +23,7 @@ before(async () => {
   trackedCurrent = path.join(temp, 'TRACKED_VERSION.current');
   trackedStale = path.join(temp, 'TRACKED_VERSION.stale');
   trackedMissing = path.join(temp, 'TRACKED_VERSION.missing');
-  await fs.writeFile(trackedCurrent, '126.12.7\n');
+  await fs.writeFile(trackedCurrent, '126.12.8\n');
   await fs.writeFile(trackedStale, '126.11.11\n');
 });
 
@@ -47,16 +47,16 @@ test('recorded stale manifest does not override installer version', async () => 
   const result = await drift(trackedCurrent);
   assert.deepEqual(result, {
     manifest_version: '126.11.11',
-    installer_version: '126.12.7',
-    selected_version: '126.12.7',
-    tracked_version: '126.12.7',
+    installer_version: '126.12.8',
+    selected_version: '126.12.8',
+    tracked_version: '126.12.8',
     drift: false,
   });
 });
 
 test('new installer against stale tracked version reports drift', async () => {
   const result = await drift(trackedStale);
-  assert.equal(result.selected_version, '126.12.7');
+  assert.equal(result.selected_version, '126.12.8');
   assert.equal(result.tracked_version, '126.11.11');
   assert.equal(result.drift, true);
 });

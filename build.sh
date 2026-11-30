@@ -723,7 +723,8 @@ EOFENTRY
 	# ---- Fail-loud patch sentinels ----
 	# A sed that matches nothing still exits 0, so a minifier change used to
 	# produce a "successful" build with broken native frames/menus. Verify the
-	# expected literals exist before touching the file. Baseline from 126.12.7.
+	# expected literals exist before touching the file. Baseline from 126.12.7;
+	# counts re-verified against 126.12.8.
 	local main_js='app.asar.contents/main.js'
 	if [[ -f $main_js ]]; then
 		local frame_not frame_true frame_false title_hidden app_menu

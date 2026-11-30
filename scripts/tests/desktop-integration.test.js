@@ -21,7 +21,7 @@ before(async () => {
     ...process.env,
     ROOT: root,
     APPDIR: temp,
-    APPIMAGE_PATH: '/opt/figma/figma-desktop-126.12.7-amd64.AppImage',
+    APPIMAGE_PATH: '/opt/figma/figma-desktop-126.12.8-amd64.AppImage',
     XDG_DATA_HOME: path.join(temp, 'data'),
     XDG_CACHE_HOME: path.join(temp, 'cache'),
   };
@@ -40,13 +40,13 @@ const integrate = (extraEnv = {}) => run('bash', ['-c', `
 test('first launch creates a marked desktop entry with the AppImage path', async () => {
   await integrate();
   const content = await fs.readFile(desktopFile, 'utf8');
-  assert.match(content, /^Exec="\/opt\/figma\/figma-desktop-126\.12\.7-amd64\.AppImage" %u$/m);
-  assert.match(content, /^X-Figforge-AppImage=\/opt\/figma\/figma-desktop-126\.12\.7-amd64\.AppImage$/m);
+  assert.match(content, /^Exec="\/opt\/figma\/figma-desktop-126\.12\.8-amd64\.AppImage" %u$/m);
+  assert.match(content, /^X-Figforge-AppImage=\/opt\/figma\/figma-desktop-126\.12\.8-amd64\.AppImage$/m);
   assert.match(content, /^MimeType=x-scheme-handler\/figma;$/m);
 });
 
 test('later launches do not overwrite user-added Exec flags', async () => {
-  const custom = 'Exec="/opt/figma/figma-desktop-126.12.7-amd64.AppImage" '
+  const custom = 'Exec="/opt/figma/figma-desktop-126.12.8-amd64.AppImage" '
     + '--enable-features=Vulkan,WebGPU --enable-unsafe-webgpu %u';
   const original = (await fs.readFile(desktopFile, 'utf8'))
     .replace(/^Exec=.*$/m, custom);
@@ -85,6 +85,6 @@ StartupWMClass=Figma
   await fs.writeFile(desktopFile, legacy);
   await integrate();
   const content = await fs.readFile(desktopFile, 'utf8');
-  assert.match(content, /^Exec="\/opt\/figma\/figma-desktop-126\.12\.7-amd64\.AppImage" --enable-features=Vulkan %u$/m);
-  assert.match(content, /^X-Figforge-AppImage=\/opt\/figma\/figma-desktop-126\.12\.7-amd64\.AppImage$/m);
+  assert.match(content, /^Exec="\/opt\/figma\/figma-desktop-126\.12\.8-amd64\.AppImage" --enable-features=Vulkan %u$/m);
+  assert.match(content, /^X-Figforge-AppImage=\/opt\/figma\/figma-desktop-126\.12\.8-amd64\.AppImage$/m);
 });
