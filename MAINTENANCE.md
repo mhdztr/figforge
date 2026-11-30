@@ -268,8 +268,9 @@ dependency-free downloader/launcher; the Figma binary stays on GitHub Releases.
 1. On <https://pypi.org/manage/account/publishing/>, add a **pending publisher**
    (this creates the project on first successful upload):
    PyPI project name `figforge-desktop`, owner `mhdztr`, repository `figforge`,
-   workflow `Publish to PyPI`, environment `pypi`. No API token is stored in
-   GitHub secrets. Until this is done the publish job fails with
+   workflow filename `publish-pypi.yml`, environment `pypi`. (PyPI's
+   "Workflow name" field takes the YAML filename, not the `name:` title.)
+   No API token is stored in GitHub secrets. Until this is done the publish job fails with
    `invalid-publisher`; re-run it from the Actions tab afterwards.
 2. The workflow is `.github/workflows/publish-pypi.yml`. Publishing a GitHub
    Release (or `workflow_dispatch` with a `tag`) triggers it.
