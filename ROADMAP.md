@@ -292,6 +292,8 @@ The daily watcher fired correctly on 2026-11-26 and opened [issue #3](https://gi
 
 `TRACKED_VERSION` and all version-pinned fixtures were rebased to `126.12.8`; the 126.12.7 fixtures are retained for the legacy tray-shape regression test.
 
+[v126.12.8](https://github.com/mhdztr/figforge/releases/tag/v126.12.8) was published on 2026-11-30 with all three artifacts and `SHA256SUMS`; the downloaded assets verified `OK`. Issue #3 was closed and discussion #2 updated. The PyPI OIDC job reached the token-exchange step but needs the one-time trusted-publisher entry on pypi.org (see [MAINTENANCE.md §10a](MAINTENANCE.md#10a-pypi-wrapper-release)).
+
 ---
 
 ## 7. Phase 3 — Automation and guardrails

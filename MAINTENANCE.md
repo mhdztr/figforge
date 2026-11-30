@@ -263,11 +263,14 @@ Then verify with `dpkg -s` / `rpm -q`, confirm `/usr/bin/figma-desktop` and the 
 The `figforge-desktop` Python package lives in [`pypi/`](pypi/). It contains only a
 dependency-free downloader/launcher; the Figma binary stays on GitHub Releases.
 
-**One-time setup (already done in the repo; verify on pypi.org):**
+**One-time setup (workflow is in the repo; the pypi.org side is a manual step):**
 
-1. Create a PyPI project named `figforge-desktop` and add a trusted publisher:
-   owner `mhdztr`, repository `figforge`, workflow `Publish to PyPI`,
-   environment `pypi`. No API token is stored in GitHub secrets.
+1. On <https://pypi.org/manage/account/publishing/>, add a **pending publisher**
+   (this creates the project on first successful upload):
+   PyPI project name `figforge-desktop`, owner `mhdztr`, repository `figforge`,
+   workflow `Publish to PyPI`, environment `pypi`. No API token is stored in
+   GitHub secrets. Until this is done the publish job fails with
+   `invalid-publisher`; re-run it from the Actions tab afterwards.
 2. The workflow is `.github/workflows/publish-pypi.yml`. Publishing a GitHub
    Release (or `workflow_dispatch` with a `tag`) triggers it.
 3. The tag is converted to a PEP 440 version: `v126.12.8` → `126.12.8`;
