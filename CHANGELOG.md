@@ -2,6 +2,21 @@
 
 All notable changes to **figforge** are documented here. Each entry tracks one Figma Desktop client release; the app itself remains Figma Desktop, with Figma's name, icon and interface unchanged.
 
+## [Unreleased]
+
+### Added
+
+- Launcher preflight detects a split between the loaded NVIDIA kernel module and the installed userspace GL library, and starts in software rendering with a logged warning until a reboot loads matching versions. `FIGMA_IGNORE_DRIVER_MISMATCH=1` keeps hardware rendering when explicitly requested.
+- Launcher logs a memory pressure warning, including whether swap is configured, when less than 1.5 GiB is available.
+
+### Fixed
+
+- Software rendering now passes `--enable-unsafe-swiftshader`. Chromium 126 and later otherwise refuses to fall back to SwiftShader for WebGL, so the software path could start with WebGL unavailable.
+
+### Verified
+
+- 92 Node tests (90 pass, 2 skipped), `bash -n` and `shellcheck` clean.
+
 ## [126.12.8] — 2026-11-30
 
 New upstream Figma Desktop client, detected by the daily version watch on 2026-11-26 (issue #3). The installer-embedded nupkg `Figma-126.12.8-full.nupkg` is authoritative; `RELEASES` still reported `126.11.11` and was ignored as designed.

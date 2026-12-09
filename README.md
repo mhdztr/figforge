@@ -238,10 +238,12 @@ FIGMA_RENDERER=hardware ./figma-desktop-*.AppImage  # Electron graphics defaults
 
 Software rendering uses the CPU and can be slower on large designs. GLX presence
 does not guarantee a working GPU driver; `FIGMA_RENDERER=software` also provides
-a manual fallback for driver problems. Native Wayland remains opt-in through
-`FIGMA_USE_WAYLAND=1`, and is selected automatically when a Wayland display exists
-without an X11 `DISPLAY`. `FIGMA_USE_X11=1` explicitly prefers XWayland when both
-backends are available.
+a manual fallback for driver problems. Chromium 126 and later disables automatic
+software WebGL fallback, so the software path also passes
+`--enable-unsafe-swiftshader` to keep design files usable. Native Wayland remains
+opt-in through `FIGMA_USE_WAYLAND=1`, and is selected automatically when a Wayland
+display exists without an X11 `DISPLAY`. `FIGMA_USE_X11=1` explicitly prefers
+XWayland when both backends are available.
 
 ## Extra Features
 
@@ -291,7 +293,7 @@ figma-desktop-linux/
     frame-fix-wrapper.js            # BrowserWindow monkey-patch for native frames
     figma-native-stub.js            # JS stubs for Windows/macOS native modules
     font-enum/                      # Pure JS local/system font scanner + parser
-    launcher-common.sh              # Shared X11/Wayland detection logic
+    launcher-common.sh              # Shared X11/Wayland, renderer and stability logic
     build-appimage.sh               # AppImage packaging
     build-deb-package.sh            # Debian packaging
     build-rpm-package.sh            # RPM packaging
@@ -310,6 +312,56 @@ figma-desktop-linux/
 - **Linux argument handling**: rewrites `handleCommandLineArgs` so `figma://` URLs and file paths are found even when Electron inserts Linux launcher flags before the app path.
 - **Tray integration**: fixes right-click context menus on Linux, adds the persistent **Allow Duplicate Tabs** toggle, and keeps tray notifications debuggable with `FIGMA_DEBUG=1`.
 - **Package entrypoint**: updates the packaged `package.json` to load `frame-fix-wrapper.js` before Figma's original entry point.
+
+## Troubleshooting
+
+The launcher writes every start to `~/.cache/figma-desktop-linux/launcher.log`,
+including the graphics mode it selected and any stability warning it raised.
+
+### Figma crashes right after an NVIDIA driver update
+
+Upgrading the NVIDIA packages while the old kernel module is still loaded leaves
+the userspace GL library and the kernel module on different versions. Electron
+then dies with `SIGBUS` as soon as it initializes the GPU, which usually looks
+like every Figma process dying at once. Confirm it with:
+
+```bash
+cat /proc/driver/nvidia/version   # loaded kernel module
+nvidia-smi --query-gpu=driver_version --format=csv,noheader
+journalctl -k -b -1 | grep 'API mismatch'   # previous boot
+```
+
+Reboot to load the matching module. The launcher also detects the split and
+starts in software rendering with a warning in `launcher.log`, so Figma stays
+usable until you reboot. To override that guard and keep hardware rendering:
+
+```bash
+FIGMA_IGNORE_DRIVER_MISMATCH=1 ./figma-desktop-*.AppImage
+```
+
+Figma's own **Prefer high performance GPU** setting adds
+`--force_high_performance_gpu`, which pins the discrete GPU. On a hybrid Intel or
+NVIDIA laptop that setting makes a driver problem more likely to reach Figma;
+turn it off in Figma's settings if crashes persist.
+
+### Figma closes under memory pressure
+
+If `journalctl -k | grep -i 'out of memory'` shows `Killed process ... (electron)`,
+the kernel killed a Figma renderer because the machine ran out of memory.
+Chromium marks renderers with `oom_score_adj=300`, so they are the first
+processes the kernel reclaims. This is not a Figma leak: it usually means heavy
+browsers or editors and Figma were resident at the same time.
+
+A machine with no swap has no room to absorb a spike. Add swap or zram; on
+systemd systems, `zram-generator` is enough:
+
+```bash
+sudo pacman -S zram-generator   # Arch
+sudo apt install zram-tools     # Debian/Ubuntu
+```
+
+The launcher logs a `Memory pressure warning` when less than 1.5 GiB is available
+and reports whether swap is configured.
 
 ## Known Limitations
 

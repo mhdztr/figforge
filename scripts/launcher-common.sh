@@ -38,10 +38,74 @@ check_display() {
 	[[ -n ${DISPLAY:-} || -n ${WAYLAND_DISPLAY:-} ]]
 }
 
+# Report the version of the loaded NVIDIA kernel module.
+# Prints nothing when no NVIDIA module is loaded.
+nvidia_kernel_module_version() {
+	awk '/^NVRM version:/ {
+		for (i = 1; i <= NF; i++) {
+			if ($i ~ /^[0-9]+\.[0-9]+\.[0-9]+$/) {
+				print $i
+				exit
+			}
+		}
+	}' /proc/driver/nvidia/version 2>/dev/null
+}
+
+# Report the version of the installed NVIDIA userspace GL library.
+# Prints nothing when the library is not installed.
+nvidia_userspace_version() {
+	local lib
+	for lib in \
+		/usr/lib/libnvidia-glcore.so.* \
+		/usr/lib64/libnvidia-glcore.so.* \
+		/usr/lib/x86_64-linux-gnu/libnvidia-glcore.so.* \
+		/run/opengl-driver/lib/libnvidia-glcore.so.*; do
+		[[ -f $lib ]] || continue
+		printf '%s\n' "${lib##*.so.}"
+	done | sort -V 2>/dev/null | tail -1
+}
+
+# Detect a split between the loaded NVIDIA kernel module and the userspace GL
+# library. Upgrading NVIDIA packages without rebooting leaves this split, and
+# Electron then dies with SIGBUS the moment it initializes the GPU.
+# Prints a diagnostic and returns 0 only when both versions are known and differ.
+detect_nvidia_mismatch() {
+	local kernel_version userspace_version
+	kernel_version=$(nvidia_kernel_module_version) || return 1
+	userspace_version=$(nvidia_userspace_version) || return 1
+	[[ -n $kernel_version && -n $userspace_version ]] || return 1
+	[[ $kernel_version != "$userspace_version" ]] || return 1
+	printf 'NVIDIA driver mismatch: loaded kernel module %s, userspace %s' \
+		"$kernel_version" "$userspace_version"
+}
+
+# Read a numeric field from /proc/meminfo, in kibibytes.
+# Prints nothing when the field or file is unavailable.
+meminfo_value() {
+	awk -v key="$1" '$1 == key":" { print $2; exit }' /proc/meminfo 2>/dev/null
+}
+
+# Warn when the host is low on memory and has no swap. Chromium marks renderer
+# processes with oom_score_adj=300, so the kernel kills them first and the
+# result looks like a Figma crash. Logging only; never changes the launch.
+warn_if_low_memory() {
+	local available_kb swap_total_kb
+	available_kb=$(meminfo_value MemAvailable)
+	swap_total_kb=$(meminfo_value SwapTotal)
+	[[ $available_kb =~ ^[0-9]+$ ]] || return 0
+	if (( available_kb < 1536 * 1024 )); then
+		log_message "Memory pressure warning: ${available_kb} KiB available"
+		if [[ ${swap_total_kb:-0} == 0 ]]; then
+			log_message 'Memory pressure warning: no swap configured, so the kernel reclaims by killing renderers'
+		fi
+	fi
+	return 0
+}
+
 # Keep Electron's graphics defaults unless X11 is confirmed to lack GLX.
 # The optional probe is bounded and never examines X11 when using native Wayland.
 select_renderer() {
-	local requested_renderer=${FIGMA_RENDERER:-auto}
+	local requested_renderer=${1:-${FIGMA_RENDERER:-auto}}
 	selected_renderer='hardware'
 	case "$requested_renderer" in
 		hardware) log_message 'Renderer: Electron defaults (hardware requested)' ;;
@@ -68,8 +132,9 @@ select_renderer() {
 			;;
 	esac
 	if [[ $selected_renderer == 'software' ]]; then
-		# SwiftShader as an OpenGL ES driver; keep WebGL enabled.
-		electron_args+=('--use-gl=angle' '--use-angle=swiftshader')
+		# SwiftShader as an OpenGL ES driver; keep WebGL enabled. Chromium 126
+		# and later no longer fall back to software WebGL without this flag.
+		electron_args+=('--use-gl=angle' '--use-angle=swiftshader' '--enable-unsafe-swiftshader')
 	fi
 }
 
@@ -93,7 +158,24 @@ build_electron_args() {
 	# Disable CustomTitlebar for better Linux integration
 	electron_args+=('--disable-features=CustomTitlebar')
 
-	select_renderer || return 1
+	# A package upgrade that installs a newer NVIDIA userspace library while the
+	# previous kernel module is still loaded makes Electron crash with SIGBUS on
+	# GPU startup. Until a reboot, prefer software rendering instead.
+	local nvidia_mismatch=''
+	nvidia_mismatch=$(detect_nvidia_mismatch) || true
+	if [[ -n $nvidia_mismatch && ${FIGMA_IGNORE_DRIVER_MISMATCH:-0} == 1 ]]; then
+		log_message "Stability guard: ignoring NVIDIA mismatch because FIGMA_IGNORE_DRIVER_MISMATCH=1 ($nvidia_mismatch)"
+		nvidia_mismatch=''
+	fi
+	if [[ -n $nvidia_mismatch ]]; then
+		log_message "Stability guard: $nvidia_mismatch"
+		log_message 'Stability guard: using software rendering until a reboot loads the matching NVIDIA module'
+		select_renderer software || return 1
+	else
+		select_renderer || return 1
+	fi
+
+	warn_if_low_memory
 
 	# X11 session - no backend override needed
 	if [[ $is_wayland != true ]]; then
