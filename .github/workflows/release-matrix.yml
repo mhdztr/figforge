@@ -3,6 +3,11 @@ name: Release matrix
 # Reproducible artifacts for every release tag. Each format is built from the
 # same authoritative installer, and a final job verifies all checksums before
 # the workflow is allowed to succeed.
+#
+# Revision tags (`v<version>-rN`) rebuild a tracked client that may no longer be
+# the live download, so those artifacts are produced from the pinned nupkg in the
+# release runbook. The matrix also skips when the live installer has already
+# moved past TRACKED_VERSION, instead of building a client the tag does not name.
 on:
   push:
     tags:
@@ -13,7 +18,45 @@ permissions:
   contents: read
 
 jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    outputs:
+      run_matrix: ${{ steps.check.outputs.run_matrix }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Decide whether the live installer matches the tracked client
+        id: check
+        run: |
+          tracked=$(<TRACKED_VERSION)
+          if [[ $GITHUB_REF_NAME == *-r[0-9]* ]]; then
+            echo "Revision tag $GITHUB_REF_NAME: artifacts come from the pinned nupkg, not the live installer."
+            echo "run_matrix=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          sudo apt-get update
+          sudo apt-get install -y p7zip-full
+          curl -fsSL --retry 2 -o FigmaSetup.exe https://desktop.figma.com/win/FigmaSetup.exe
+          nupkg=$(LC_ALL=C 7z l -slt -ba FigmaSetup.exe \
+            | sed -n 's/^Path = //p' \
+            | grep -E '^Figma-[0-9]+\.[0-9]+\.[0-9]+-full\.nupkg$' \
+            | head -1)
+          live=${nupkg#Figma-}
+          live=${live%-full.nupkg}
+          if [[ -z $live ]]; then
+            echo 'Could not read a Figma version from the live installer.' >&2
+            exit 1
+          fi
+          if [[ $live != "$tracked" ]]; then
+            echo "::warning::Live installer is $live but TRACKED_VERSION is $tracked; skipping the matrix."
+            echo "run_matrix=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "run_matrix=true" >> "$GITHUB_OUTPUT"
+          fi
+
   build:
+    needs: preflight
+    if: needs.preflight.outputs.run_matrix == 'true'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -61,7 +104,8 @@ jobs:
           if-no-files-found: error
 
   verify:
-    needs: build
+    needs: [preflight, build]
+    if: needs.preflight.outputs.run_matrix == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
