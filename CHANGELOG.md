@@ -2,20 +2,36 @@
 
 All notable changes to **figforge** are documented here. Each entry tracks one Figma Desktop client release; the app itself remains Figma Desktop, with Figma's name, icon and interface unchanged.
 
-## [Unreleased]
+## [126.12.8-r1] — 2026-12-10
+
+Build-only revision of `126.12.8`; no change to the Figma client, Electron or Chromium. Rebuilt from the published `Figma-126.12.8-full.nupkg` (`sha256:cd70beba…`) because the live installer had already moved to `126.13.5`.
+
+| Artifact | SHA-256 |
+| --- | --- |
+| AppImage | `33359d10e73c58720781e4426fb8c72d0039e57865c7e464aec407eb9a072af9` |
+| deb | `9ee9577d050b93cb9ab9c372f76aa7ff3d72751cbc17de196e8fa743768edd1a` |
+| rpm | `0a821c38c831ce1f51be0891edde609f5093d50b2524c1061b5d81100f2a5c42` |
 
 ### Added
 
 - Launcher preflight detects a split between the loaded NVIDIA kernel module and the installed userspace GL library, and starts in software rendering with a logged warning until a reboot loads matching versions. `FIGMA_IGNORE_DRIVER_MISMATCH=1` keeps hardware rendering when explicitly requested.
-- Launcher logs a memory pressure warning, including whether swap is configured, when less than 1.5 GiB is available.
+- Launcher logs a memory pressure warning, including whether swap is configured, when less than 1.5 GiB is available. Chromium marks renderers with `oom_score_adj=300`, so an OOM kill previously looked like an application crash.
 
 ### Fixed
 
-- Software rendering now passes `--enable-unsafe-swiftshader`. Chromium 126 and later otherwise refuses to fall back to SwiftShader for WebGL, so the software path could start with WebGL unavailable.
+- Software rendering now passes `--enable-unsafe-swiftshader`. Chromium 126 and later otherwise refuses to fall back to SwiftShader for WebGL, so software mode could start with WebGL unavailable.
 
-### Verified
+### Test matrix
 
-- 92 Node tests (90 pass, 2 skipped), `bash -n` and `shellcheck` clean.
+| Check | Result |
+| --- | --- |
+| Full suite | 92 tests: 90 pass, 0 fail, 2 skipped |
+| Launcher suite | 17 tests pass, including driver-mismatch and memory-pressure cases |
+| `bash -n` + `shellcheck -x` | Pass |
+| AppImage delta | `app.asar` and the Electron binary byte-identical to `v126.12.8`; only `launcher-common.sh` and the AppStream build date changed |
+| deb | Installed and removed in a fresh `debian:bookworm-slim`; launcher byte-identical to the repo |
+| rpm | Installed and removed in a fresh `fedora:41`; only the standard shebang rewrite differs |
+| AppImage runtime smoke | Pass |
 
 ## [126.12.8] — 2026-11-30
 

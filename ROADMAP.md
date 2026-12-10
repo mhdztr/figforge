@@ -294,6 +294,19 @@ The daily watcher fired correctly on 2026-11-26 and opened [issue #3](https://gi
 
 [v126.12.8](https://github.com/mhdztr/figforge/releases/tag/v126.12.8) was published on 2026-11-30 with all three artifacts and `SHA256SUMS`; the downloaded assets verified `OK`. Issue #3 was closed and discussion #2 updated.
 
+### 6.3 Stability revision — 126.12.8-r1 (2026-12-10)
+
+Intermittent crashes of the installed `126.12.8` build were traced to the host, not the package. A `SIGBUS` storm came from an NVIDIA userspace/kernel-module skew after a driver upgrade (`NVRM: API mismatch`, userspace `620.85.02` against module `620.73.04`), and three later kills came from system memory exhaustion with no swap configured. The Figma client was left unchanged; the shared launcher gained guards so the same host states fail soft and are visible in the log.
+
+| Check | Result |
+| --- | --- |
+| Payload | Rebuilt from the published `Figma-126.12.8-full.nupkg` (`cd70beba…`). The live installer had already moved to `126.13.5`, so the exact nupkg was used rather than the download. |
+| Figma / Electron / Chromium | `126.12.8` / `44.11.5` / `152.0.7977.169` (unchanged) |
+| AppImage delta | `app.asar` and the Electron binary byte-identical to `v126.12.8`; only `launcher-common.sh` and the AppStream build date changed |
+| Guards | NVIDIA userspace/module split starts software rendering with a warning; memory pressure under 1.5 GiB is logged with swap state; software mode passes `--enable-unsafe-swiftshader` |
+| Tests | 92 Node tests (90 pass, 2 skipped), `bash -n` and `shellcheck -x` clean |
+| Packages | deb installed and removed in a fresh `debian:bookworm-slim`; rpm installed and removed in `fedora:41`; only the standard shebang rewrite differs |
+
 ---
 
 ## 7. Phase 3 — Automation and guardrails
@@ -408,6 +421,8 @@ The only thing that changes between versions is the version number and whatever 
 | 2026-11-23 | Remove inherited Telegram/OpenClaw workflow | Upstream-only secrets and self-hosted runner are absent here; every issue/discussion event failed at startup |
 | 2026-11-30 | Do not publish a PyPI wrapper that downloads the Figma binary | Avoids redistributing or implying rights over proprietary Figma software; binaries stay on GitHub Releases with verified checksums |
 | 2026-11-30 | Add an explicit Contributors section to the README | GitHub's sidebar widget loads lazily and can look empty; the README and Contributors graph give a durable, visible credit trail |
+| 2026-12-10 | Rebuild a revision from the pinned published nupkg when the live installer has moved on | Keeps `v126.12.8-r1` a true revision of the tracked client instead of silently shipping `126.13.5` |
+| 2026-12-10 | Skip the release matrix for revision tags and when the live installer differs from `TRACKED_VERSION` | The matrix builds from the live download, so it would otherwise build a client the tag does not name |
 
 ---
 
