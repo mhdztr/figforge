@@ -1,6 +1,6 @@
 APPIMAGE := $(wildcard figma-desktop-*.AppImage)
 
-.PHONY: build build-deb build-rpm build-appimage run run-debug clean url test lint smoke check
+.PHONY: build build-deb build-rpm build-appimage run run-debug clean url test lint smoke check checksums
 
 build: build-appimage
 
@@ -24,6 +24,10 @@ ifndef APPIMAGE
 	$(error No AppImage found. Run 'make build' first)
 endif
 	FIGMA_DEBUG=1 ./$(APPIMAGE)
+
+checksums:
+	./scripts/release-checksums.sh > SHA256SUMS
+	@cat SHA256SUMS
 
 clean:
 	rm -rf build/
