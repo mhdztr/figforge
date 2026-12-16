@@ -249,7 +249,7 @@ parse_arguments() {
 check_dependencies() {
 	echo 'Checking dependencies...'
 	local deps_to_install=''
-	local common_deps='7z wget curl convert'
+	local common_deps='7z wget curl'
 	local all_deps="$common_deps"
 
 	# Add format-specific dependencies
@@ -261,12 +261,10 @@ check_dependencies() {
 	# Command-to-package mappings per distro family
 	declare -A debian_pkgs=(
 		[7z]='p7zip-full' [wget]='wget' [curl]='curl'
-		[convert]='imagemagick'
 		[dpkg-deb]='dpkg-dev' [rpmbuild]='rpm'
 	)
 	declare -A rpm_pkgs=(
 		[7z]='7zip' [wget]='wget' [curl]='curl'
-		[convert]='ImageMagick'
 		[dpkg-deb]='dpkg' [rpmbuild]='rpm-build'
 	)
 
@@ -286,6 +284,15 @@ check_dependencies() {
 			esac
 		fi
 	done
+
+	# ImageMagick: accept either `magick` (ImageMagick 7) or `convert` (v6 compat).
+	if ! command -v magick &> /dev/null && ! command -v convert &> /dev/null; then
+		case "$distro_family" in
+			debian) deps_to_install="$deps_to_install imagemagick" ;;
+			rpm) deps_to_install="$deps_to_install ImageMagick" ;;
+			*) echo "Warning: ImageMagick not found. Install ImageMagick manually for icon processing." >&2 ;;
+		esac
+	fi
 
 	if [[ -n $deps_to_install ]]; then
 		echo "System dependencies needed:$deps_to_install"
@@ -1305,7 +1312,7 @@ process_icons() {
 
 	cd "$work_dir" || exit 1
 
-	# Find ImageMagick command
+	# Find ImageMagick command once (prefer magick, fall back to convert)
 	local magick_cmd=''
 	command -v magick &> /dev/null && magick_cmd='magick'
 	[[ -z $magick_cmd ]] && command -v convert &> /dev/null && magick_cmd='convert'
@@ -1349,11 +1356,6 @@ process_icons() {
 		echo 'Copying tray icons to Electron resources...'
 		cp "$tray_src/"*.png "$electron_resources_dest/" 2>/dev/null || \
 			echo 'Warning: No tray icon files found'
-
-		# Find ImageMagick command
-		local magick_cmd=''
-		command -v magick &> /dev/null && magick_cmd='magick'
-		[[ -z $magick_cmd ]] && command -v convert &> /dev/null && magick_cmd='convert'
 
 		if [[ -n $magick_cmd ]]; then
 			echo "Processing tray icons for Linux visibility (using $magick_cmd)..."

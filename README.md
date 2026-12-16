@@ -143,6 +143,12 @@ chmod +x figma-desktop-*.AppImage
 ./figma-desktop-*.AppImage
 ```
 
+```bash
+# Verify local build/test tooling
+make check
+make smoke
+```
+
 #### Build Options
 
 ```bash
