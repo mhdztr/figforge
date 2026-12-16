@@ -285,6 +285,7 @@ Then verify with `dpkg -s` / `rpm -q`, confirm `/usr/bin/figma-desktop` and the 
 | Build | `./build.sh --build appimage --clean yes` |
 | Tests | `node --test scripts/tests/*.test.js scripts/font-enum/tests/*.test.js` |
 | Smoke | `bash scripts/tests/appimage-smoke.sh` |
+| Lint + tests | `make check` |
 | asar pin | `@electron/asar@4.2.0` (do not bump blindly) |
 | Version authority | installer nupkg, not `RELEASES` |
 | Commit style | `feat:`, `fix:`, `chore:`, `docs:`, `test:`, `ci:`, `build:`, `refactor:` |
