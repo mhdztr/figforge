@@ -283,6 +283,7 @@ Then verify with `dpkg -s` / `rpm -q`, confirm `/usr/bin/figma-desktop` and the 
 | Drift check | `./scripts/check-version-drift.sh` (JSON; installer-authoritative) |
 | Tracked version | `TRACKED_VERSION` — bump it with the changelog |
 | Build | `./build.sh --build appimage --clean yes` |
+| Checksums | `make checksums` (writes `SHA256SUMS` in stable order) |
 | Tests | `node --test scripts/tests/*.test.js scripts/font-enum/tests/*.test.js` |
 | Smoke | `bash scripts/tests/appimage-smoke.sh` |
 | Lint + tests | `make check` |

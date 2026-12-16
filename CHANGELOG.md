@@ -2,6 +2,17 @@
 
 All notable changes to **figforge** are documented here. Each entry tracks one Figma Desktop client release; the app itself remains Figma Desktop, with Figma's name, icon and interface unchanged.
 
+## [Unreleased]
+
+### Changed
+
+- `make check` / `make lint` / `make test` / `make smoke` provide a single local verification entry point; `make checksums` regenerates `SHA256SUMS` in a stable order.
+- Build icon processing detects ImageMagick once and accepts either `magick` (ImageMagick 7) or `convert` (v6 compat) without duplicating dependency logic.
+
+### Fixed
+
+- `scripts/appimage-toolchain.sh` is now executable like the other scripts in `scripts/`.
+
 ## [126.12.8-r1] — 2026-12-10
 
 Build-only revision of `126.12.8`; no change to the Figma client, Electron or Chromium. Rebuilt from the published `Figma-126.12.8-full.nupkg` (`sha256:cd70beba…`) because the live installer had already moved to `126.13.5`.
