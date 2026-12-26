@@ -415,7 +415,7 @@ done
 ```
 
 ### Piping Variables to Commands
-**Never use `echo "$var" | command`** — `echo` can mangle data:
+**Never use `echo "$var" | command`**; `echo` can mangle data:
 - Leading hyphens (`-n`, `-e`) interpreted as echo flags
 - Backslash sequences may be interpreted
 - Behavior varies by shell and options (`xpg_echo`, `POSIXLY_CORRECT`)
@@ -675,10 +675,10 @@ When writing scripts for this project:
 ### When to Write BATS Tests
 
 Write BATS tests for:
-- **Any script with functions** — Unit test individual functions
-- **Any script with argument parsing** — Test all flag combinations
-- **Any script with error handling** — Test failure paths
-- **Any script that modifies state** — Test setup/teardown behavior
+- **Any script with functions**: Unit test individual functions
+- **Any script with argument parsing**: Test all flag combinations
+- **Any script with error handling**: Test failure paths
+- **Any script that modifies state**: Test setup/teardown behavior
 
 Skip BATS tests only for:
 - Simple one-liner wrapper scripts

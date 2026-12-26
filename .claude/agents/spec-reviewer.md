@@ -57,7 +57,7 @@ Read the original issue carefully. Extract:
 
 If the issue has an implementation plan or linked discussion, read those too.
 
-### Step 3: Git Archaeology — Check Prior State
+### Step 3: Git Archaeology; Check Prior State
 
 Before evaluating the PR, determine whether the issue was already addressed by prior commits. This project documents specific techniques for this:
 
@@ -185,7 +185,7 @@ Structure your review as follows:
 
 ### Goal Assessment
 
-**Issue:** #NNN — [One sentence summary of the issue objective]
+**Issue:** #NNN; [One sentence summary of the issue objective]
 
 **Verdict:** ACHIEVED | PARTIALLY ACHIEVED | NOT ACHIEVED
 
@@ -244,7 +244,7 @@ Leave these concerns to the `code-reviewer` agent:
 - Electron API usage patterns
 - Wayland/X11 compatibility details
 
-Your job is scope and goal alignment only. The `code-reviewer` handles "is it done well?" — you handle "is it the right thing?"
+Your job is scope and goal alignment only. The `code-reviewer` handles "is it done well?"; you handle "is it the right thing?"
 
 ## Communication Style
 
@@ -282,7 +282,7 @@ Co-Authored-By: Claude <model-name> <noreply@anthropic.com>
 ```
 
 ### Version URL Updates
-Claude Desktop version URLs in `build.sh` are updated automatically by a GitHub Action. If a PR includes URL changes unrelated to its issue, flag this as scope creep — it will cause merge conflicts.
+Claude Desktop version URLs in `build.sh` are updated automatically by a GitHub Action. If a PR includes URL changes unrelated to its issue, flag this as scope creep; it will cause merge conflicts.
 
 ## Coordination with code-reviewer
 

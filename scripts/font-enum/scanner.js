@@ -21,7 +21,7 @@ function defaultDirectories() {
 function tryFcList() {
 	try {
 		// Pattern ":" matches all fonts; element "file" restricts output to just
-		// the file path. The two arguments must stay separate — passing ":file"
+		// the file path. The two arguments must stay separate; passing ":file"
 		// as a single argument is parsed as a pattern (not an element selector)
 		// and fc-list falls back to its default full-record format
 		// "/path/to/font.ttf: Family:style=Style", which the regex below would

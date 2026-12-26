@@ -95,7 +95,7 @@ Module.prototype.require = function(id) {
 									const width = w - frameW;
 									const height = h - frameH;
 									// Guard against stale/invalid getSize() data during
-									// transitions — fall back rather than set child to 0x0.
+									// transitions; fall back rather than set child to 0x0.
 									if (width > 0 && height > 0) {
 										return { x: 0, y: 0, width, height };
 									}
@@ -104,8 +104,8 @@ Module.prototype.require = function(id) {
 							};
 
 							// For maximize/unmaximize/fullscreen, Chromium's layout cache
-							// is definitively stale. Re-emit resize twice — immediately
-							// and after one frame — so the app's layout handler runs with
+							// is definitively stale. Re-emit resize twice (immediately
+							// and after one frame) so the app's layout handler runs with
 							// fresh getSize() data from our patched getContentBounds().
 							const reemitResize = () => {
 								if (this.isDestroyed()) return;

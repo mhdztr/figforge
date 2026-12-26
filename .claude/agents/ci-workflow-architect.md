@@ -134,11 +134,11 @@ CI Pipeline (on tag push, PR, or push to main)
 
 ```
 On push/PR to main:
-  ├─ shellcheck.yml — Lints all shell scripts
-  └─ codespell.yml  — Checks for spelling errors
+  ├─ shellcheck.yml - Lints all shell scripts
+  └─ codespell.yml  - Checks for spelling errors
 
 Weekly:
-  └─ cleanup-runs.yml — Deletes non-release workflow runs older than 3 days
+  └─ cleanup-runs.yml - Deletes non-release workflow runs older than 3 days
 ```
 
 ### Workflow Files

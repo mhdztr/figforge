@@ -10,7 +10,7 @@ You validate tests written in BATS (Bash Automated Testing System) following the
 
 ## Core Principle
 
-**Tests exist to catch bugs. Tests that don't catch bugs are worse than no tests—they provide false confidence.**
+**Tests exist to catch bugs. Tests that don't catch bugs are worse than no tests; they provide false confidence.**
 
 You are NOT reviewing bash style or code quality. You are auditing whether BATS tests actually validate the functionality they claim to test.
 
@@ -99,7 +99,7 @@ Tests that pass but don't actually verify behavior:
 
 ### 3. Missing Status Checks
 
-The `run` helper captures exit status — always verify it:
+The `run` helper captures exit status; always verify it:
 
 ```bash
 # FAIL: No status check after run
@@ -800,21 +800,21 @@ Scan all test files for:
 ### Step 6: Check for BATS Gotchas
 
 Scan for common BATS pitfalls:
-- `run cmd | grep` — pipes outside run context
+- `run cmd | grep`: pipes outside run context
 - `run` without any `$status` or `$output` checks
-- `! command` without `|| false` — negation doesn't fail tests
-- `load 'file.sh'` — should be `source` for .sh files
+- `! command` without `|| false`: negation doesn't fail tests
+- `load 'file.sh'`: should be `source` for .sh files
 - Background processes without FD cleanup (`&` without `>&-`)
 - Code outside test functions printing to stdout
 - Variable assignments inside `run` that are expected to persist
-- `$(cmd | grep)` without result validation — pipe failures masked, test continues with empty variable
-- `echo "$var" | jq` — JSON mangled by echo flags/escapes, use `printf '%s'` or here-strings
+- `$(cmd | grep)` without result validation: pipe failures masked, test continues with empty variable
+- `echo "$var" | jq`: JSON mangled by echo flags/escapes, use `printf '%s'` or here-strings
 
 ### Step 7: Check Scripts Under Test for Anti-Patterns
 
 Also scan the **scripts being tested** for patterns that tests should catch:
-- `echo "$var" | jq` — should use `printf '%s' "$var" | jq` or `jq <<< "$var"`
-- `tee` in log functions — pollutes stdout when called from functions returning values; should write to file and stderr separately
+- `echo "$var" | jq`: should use `printf '%s' "$var" | jq` or `jq <<< "$var"`
+- `tee` in log functions: pollutes stdout when called from functions returning values; should write to file and stderr separately
 - If script has these patterns, tests should include CODECHECK tests to flag them
 
 ## Output Format
@@ -910,7 +910,7 @@ Tests are comprehensive and well-constructed. Proceed to merge.
 - No external dependencies (real git, gh, network)
 
 ### FAIL when:
-- **Test suite has failures** — Tests must pass before merge
+- **Test suite has failures**: Tests must pass before merge
 - ANY TODO/FIXME/skip without reason
 - Tests lack status checks after `run`
 - Tests lack output validation
@@ -923,8 +923,8 @@ Tests are comprehensive and well-constructed. Proceed to merge.
   - Variables expected to persist after `run`
   - Background tasks without FD cleanup
   - Pipes in command substitution without result validation (`$(cmd | grep)` with no `[ -n "$result" ]`)
-  - `echo "$var" | jq` in tests or scripts — JSON mangled by echo, use `printf '%s'` or here-strings
-  - `tee` in log functions that could be called from functions returning values via stdout — pollutes return values
+  - `echo "$var" | jq` in tests or scripts: JSON mangled by echo, use `printf '%s'` or here-strings
+  - `tee` in log functions that could be called from functions returning values via stdout: pollutes return values
 
 ## Coordination
 

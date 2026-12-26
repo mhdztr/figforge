@@ -1,4 +1,4 @@
-# figforge — Per-Version Maintenance Runbook
+# figforge: Per-Version Maintenance Runbook
 
 > This is the **evergreen procedure**. Execute it top-to-bottom for every new Figma Desktop version. Strategy and phase context live in [`ROADMAP.md`](ROADMAP.md).
 
@@ -13,12 +13,12 @@
 
 ---
 
-## 1. Watch — detect the current version
+## 1. Watch: detect the current version
 
 Automated: `.github/workflows/version-watch.yml` runs daily and calls
 `scripts/check-version-drift.sh`. It compares the installer-embedded nupkg
 against `TRACKED_VERSION`, records the `RELEASES` value for context, and opens or
-refreshes a `version-drift` issue when they differ. The issue is idempotent — a
+refreshes a `version-drift` issue when they differ. The issue is idempotent; a
 new drift updates the existing open issue instead of filing duplicates.
 
 Manual equivalent and deeper cross-check:
@@ -39,7 +39,7 @@ curl -sSL https://desktop.figma.com/win/RELEASES
 curl -sSIL https://desktop.figma.com/win/FigmaSetup.exe | grep -i last-modified
 ```
 
-If `selected_version` already matches the latest release tag (`git tag --sort=-v:refname | head -1`), there is nothing to do — close the tracking issue with a "no new version" note.
+If `selected_version` already matches the latest release tag (`git tag --sort=-v:refname | head -1`), there is nothing to do; close the tracking issue with a "no new version" note.
 
 ---
 
@@ -66,7 +66,7 @@ Download and unpack the nupkg in a scratch dir, then record:
 
 ---
 
-## 4. Patch sentinel table — CHECK THESE EVERY VERSION
+## 4. Patch sentinel table: CHECK THESE EVERY VERSION
 
 These are the literal strings the build's `sed` patches operate on. If any count is `0`, the patch is a silent no-op and **must** be repaired before releasing.
 
@@ -79,7 +79,7 @@ These are the literal strings the build's `sed` patches operate on. If any count
 | `main.js` | `process.platform==="win32"&&(this.windowsAppMenu=` | 1 | Enable app menu on Linux |
 | `desktop_shell.js` | `frame:!1` / `frame:!0` / `frame:false` | 0 / 0 / 0 | Same as above if present |
 | `shell.html` | `</head>` | 1 | Injection point for CSS patch |
-| `main.js` | `this.electronTray?.popUpContextMenu(` | 1 | Modern tray handler — legacy null-check form is also accepted |
+| `main.js` | `this.electronTray?.popUpContextMenu(` | 1 | Modern tray handler: legacy null-check form is also accepted |
 | `main.js` | `async handleCommandLineArgs(e){let n=e.slice(1)` | 1 | Upstream native Linux argv handling; if present the legacy argv patch is skipped |
 | `main.js` | `setAlwaysOnTop(!0,"pop-up-menu")` | 1 | Tray notification window injection point |
 
@@ -112,7 +112,7 @@ make build-rpm
 
 Assert from the log:
 
-- `Detected Electron version from Figma.exe: <expected>` — never the fallback `39.8.6`.
+- `Detected Electron version from Figma.exe: <expected>`: never the fallback `39.8.6`.
 - `Extracted: 99 files, Skipped: 6` (or explained drift).
 - `selected_version: <expected>`.
 - Patch steps report success, not just "Patched …" unconditionally.
@@ -281,7 +281,7 @@ Then verify with `dpkg -s` / `rpm -q`, confirm `/usr/bin/figma-desktop` and the 
 | Upstream | `IliyaBrook/figma-linux` (archived) |
 | Version tool | `./figma-version-tool.sh --json` |
 | Drift check | `./scripts/check-version-drift.sh` (JSON; installer-authoritative) |
-| Tracked version | `TRACKED_VERSION` — bump it with the changelog |
+| Tracked version | `TRACKED_VERSION`: bump it with the changelog |
 | Build | `./build.sh --build appimage --clean yes` |
 | Checksums | `make checksums` (writes `SHA256SUMS` in stable order) |
 | Tests | `node --test scripts/tests/*.test.js scripts/font-enum/tests/*.test.js` |

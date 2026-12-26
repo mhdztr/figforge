@@ -7,7 +7,7 @@ description: Use after resolving a bug, failed task, or unexpected agent behavio
 
 ## Overview
 
-Improve the `.claude/` pipeline **after** resolving the issue at hand — never during. When a skill, agent, hook, or script produces bad output, work through to the correct solution first, then update the pipeline with what you learned.
+Improve the `.claude/` pipeline **after** resolving the issue at hand; never during. When a skill, agent, hook, or script produces bad output, work through to the correct solution first, then update the pipeline with what you learned.
 
 **Core principle:** Fix first, understand fully, improve last. Premature edits encode partial understanding.
 
@@ -79,9 +79,9 @@ Verify ALL of these before proceeding:
 
 When you observe improvement opportunities during normal work, **do not act immediately**. Instead:
 
-1. **Note the opportunity** — mentally flag what went wrong and which pipeline file is involved
-2. **Finish the current task** — complete whatever you're working on
-3. **Ask the user** — suggest the improvement explicitly:
+1. **Note the opportunity**: mentally flag what went wrong and which pipeline file is involved
+2. **Finish the current task**: complete whatever you're working on
+3. **Ask the user**: suggest the improvement explicitly:
 
 ```
 I noticed [specific problem] while working on [task]. The root cause appears to be
@@ -139,7 +139,7 @@ Depending on the type of change:
 | Change Type | Verification |
 |-------------|-------------|
 | Agent anti-pattern | Grep for conflicting guidance in the agent file |
-| Skill content | Read the skill end-to-end — does the new content fit? |
+| Skill content | Read the skill end-to-end: does the new content fit? |
 | Hook logic | Run the hook manually with test input |
 | Orchestration script | Run relevant BATS tests |
 | New skill/agent | Follow writing-skills or writing-agents skill (includes testing) |
@@ -168,7 +168,7 @@ Updated [file] with [change]. This prevents [problem] which occurred during [tas
 | **Hook script** | Dispatch `bash-script-craftsman` agent via Task tool |
 | **settings.json** | Edit directly |
 
-**For new skills and agents:** The writing-skills and writing-agents skills have their own TDD cycles. Follow them — don't shortcut.
+**For new skills and agents:** The writing-skills and writing-agents skills have their own TDD cycles. Follow them; don't shortcut.
 
 ## Preventing Improvement Drift
 
@@ -176,11 +176,11 @@ Improvements can spiral. Guard against these anti-patterns:
 
 | Anti-Pattern | Prevention |
 |--------------|-----------|
-| **Yak shaving** — improving A leads to improving B leads to C... | One improvement per cycle. If you discover more, note them and ask the user about a separate cycle. |
-| **Speculative improvements** — "while I'm here, let me also..." | Only fix the problem that actually occurred. YAGNI applies to pipeline improvements too. |
-| **Encoding partial understanding** — improving before fully resolving | The gate check (Step 0) prevents this. Never skip it. |
-| **Over-engineering** — turning a one-line anti-pattern into a new skill | Match the weight of the fix to the weight of the problem. |
-| **Stale improvements** — guidance that was correct once but isn't anymore | When you notice outdated guidance during work, flag it as an improvement opportunity. |
+| **Yak shaving**: improving A leads to improving B leads to C... | One improvement per cycle. If you discover more, note them and ask the user about a separate cycle. |
+| **Speculative improvements**: "while I'm here, let me also..." | Only fix the problem that actually occurred. YAGNI applies to pipeline improvements too. |
+| **Encoding partial understanding**: improving before fully resolving | The gate check (Step 0) prevents this. Never skip it. |
+| **Over-engineering**: turning a one-line anti-pattern into a new skill | Match the weight of the fix to the weight of the problem. |
+| **Stale improvements**: guidance that was correct once but isn't anymore | When you notice outdated guidance during work, flag it as an improvement opportunity. |
 
 ## Batching Improvements
 
@@ -205,11 +205,11 @@ c) Skip for now
 
 ## Red Flags
 
-- **Improving while the issue is unresolved** — STOP. Fix the issue first. This is the #1 violation.
-- **Making changes without asking** — Always ask the user before starting improvement work.
-- **Improving after a single occurrence** — One instance rarely justifies a pipeline change. Note it and watch for recurrence.
-- **Rewriting instead of appending** — Most improvements are additions (anti-patterns, guidance, examples), not rewrites.
-- **Skipping verification** — An untested improvement can introduce new problems.
+- **Improving while the issue is unresolved**: STOP. Fix the issue first. This is the #1 violation.
+- **Making changes without asking**: Always ask the user before starting improvement work.
+- **Improving after a single occurrence**: One instance rarely justifies a pipeline change. Note it and watch for recurrence.
+- **Rewriting instead of appending**: Most improvements are additions (anti-patterns, guidance, examples), not rewrites.
+- **Skipping verification**: An untested improvement can introduce new problems.
 
 ## Key Insight
 

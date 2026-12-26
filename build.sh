@@ -789,7 +789,7 @@ let code = fs.readFileSync('$main_js', 'utf8');
 let patched = 0;
 
 // 1) Add allowDuplicateTabs:!1 to the default state object (next to showFigmaInMenuBar:!0)
-// Pattern is stable — 'showFigmaInMenuBar:!0' is a property name, not a variable
+// Pattern is stable; 'showFigmaInMenuBar:!0' is a property name, not a variable
 if (code.includes('showFigmaInMenuBar:!0,allowDuplicateTabs:!1')) {
   console.log('1/5: allowDuplicateTabs already in default state');
   patched++;
@@ -858,7 +858,7 @@ if (trayMatch && getterFn && setterFn) {
 
 // 5) Add 'Show App' button to tray context menu (after Allow Duplicate Tabs)
 // Find the anchor: end of Allow Duplicate Tabs entry followed by the settings/quit function
-// Pattern: }},FNLAST({inTrayContextMenu:!0}) — we insert Show App between them
+// Pattern: }},FNLAST({inTrayContextMenu:!0}) - we insert Show App between them
 const wmMatch = code.match(/(\w+)\.lastFocusedWindow\(\)/);
 const wmVar = wmMatch ? wmMatch[1] : null;
 const showAppAnchor = /\}\},(\w+)\(\{inTrayContextMenu:!0\}\)/;

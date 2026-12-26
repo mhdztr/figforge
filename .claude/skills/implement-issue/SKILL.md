@@ -11,8 +11,8 @@ End-to-end issue implementation via orchestrator script.
 **Announce at start:** "Using implement-issue to run orchestrator for #$ISSUE against $BRANCH"
 
 **Arguments:**
-- `$1` — GitHub issue number (required)
-- `$2` — Base branch name (required)
+- `$1`: GitHub issue number (required)
+- `$2`: Base branch name (required)
 
 ## Invocation
 
@@ -71,10 +71,10 @@ Located in `.claude/scripts/schemas/implement-issue-*.json`
 ## Logging
 
 Logs written to `logs/implement-issue/issue-N-timestamp/`:
-- `orchestrator.log` — main log
-- `stages/` — per-stage Claude output
-- `context/` — parsed outputs (tasks.json, etc.)
-- `status.json` — final status snapshot
+- `orchestrator.log`: main log
+- `stages/`: per-stage Claude output
+- `context/`: parsed outputs (tasks.json, etc.)
+- `status.json`: final status snapshot
 
 ## Exit Codes
 
