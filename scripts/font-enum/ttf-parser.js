@@ -8,6 +8,13 @@ const SFNT_OTF_CFF = 0x4F54544F; // 'OTTO'
 const SFNT_TRUE = 0x74727565; // 'true' (legacy Mac TTF)
 const SFNT_TYP1 = 0x74797031; // 'typ1'
 
+// Module-scoped scratch buffers for fixed-size header reads.
+// Synchronous parsing avoids per-font heap allocations across thousands of files.
+const BUF_2 = Buffer.allocUnsafe(2);
+const BUF_4 = Buffer.allocUnsafe(4);
+const BUF_6 = Buffer.allocUnsafe(6);
+const BUF_12 = Buffer.allocUnsafe(12);
+
 // usWidthClass -> stretch (1..9, 5 = normal)
 function widthClassToStretch(w) {
 	if (typeof w !== 'number' || w < 1 || w > 9) return 5;
@@ -83,10 +90,9 @@ function scoreNameRecord(platformID, encodingID, languageID) {
 // Read a name table at given file offset/length and return a map of nameID -> string.
 function readNameTable(fd, tableOffset, tableLength) {
 	if (tableLength < 6) return {};
-	const headerBuf = Buffer.alloc(6);
-	fs.readSync(fd, headerBuf, 0, 6, tableOffset);
-	const count = headerBuf.readUInt16BE(2);
-	const stringOffset = headerBuf.readUInt16BE(4);
+	if (fs.readSync(fd, BUF_6, 0, 6, tableOffset) < 6) return {};
+	const count = BUF_6.readUInt16BE(2);
+	const stringOffset = BUF_6.readUInt16BE(4);
 	const recordsLen = count * 12;
 	if (recordsLen + 6 > tableLength) return {};
 	const recordsBuf = Buffer.alloc(recordsLen);
@@ -130,13 +136,12 @@ function readNameTable(fd, tableOffset, tableLength) {
 // Read one face's offset table at a given file offset and resolve table directory entries.
 // Returns map: tag -> { offset, length }.
 function readTableDirectory(fd, faceOffset) {
-	const headerBuf = Buffer.alloc(12);
-	fs.readSync(fd, headerBuf, 0, 12, faceOffset);
-	const sfntVersion = headerBuf.readUInt32BE(0);
+	if (fs.readSync(fd, BUF_12, 0, 12, faceOffset) < 12) return null;
+	const sfntVersion = BUF_12.readUInt32BE(0);
 	if (sfntVersion !== SFNT_TTF && sfntVersion !== SFNT_OTF_CFF && sfntVersion !== SFNT_TRUE && sfntVersion !== SFNT_TYP1) {
 		return null;
 	}
-	const numTables = headerBuf.readUInt16BE(4);
+	const numTables = BUF_12.readUInt16BE(4);
 	if (numTables === 0 || numTables > 256) return null;
 	const recordsLen = numTables * 16;
 	const recordsBuf = Buffer.alloc(recordsLen);
@@ -170,39 +175,39 @@ function parseFace(fd, faceOffset) {
 	let weight = 400;
 	const os2 = tables['OS/2'];
 	if (os2 && os2.length >= 8) {
-		const buf = Buffer.alloc(4);
-		fs.readSync(fd, buf, 0, 4, os2.offset + 4);
-		weight = buf.readUInt16BE(0);
-		// Some fonts set weight 0; normalize to 400.
-		if (weight === 0) weight = 400;
+		if (fs.readSync(fd, BUF_4, 0, 4, os2.offset + 4) === 4) {
+			weight = BUF_4.readUInt16BE(0);
+			// Some fonts set weight 0; normalize to 400.
+			if (weight === 0) weight = 400;
+		}
 	}
 
 	// Stretch: OS/2 usWidthClass at offset 6.
 	let stretch = 5;
 	if (os2 && os2.length >= 8) {
-		const buf = Buffer.alloc(2);
-		fs.readSync(fd, buf, 0, 2, os2.offset + 6);
-		stretch = widthClassToStretch(buf.readUInt16BE(0));
+		if (fs.readSync(fd, BUF_2, 0, 2, os2.offset + 6) === 2) {
+			stretch = widthClassToStretch(BUF_2.readUInt16BE(0));
+		}
 	}
 
 	// Italic: head.macStyle bit 1 (offset 44 in head table).
 	let italic = false;
 	const head = tables['head'];
 	if (head && head.length >= 46) {
-		const buf = Buffer.alloc(2);
-		fs.readSync(fd, buf, 0, 2, head.offset + 44);
-		const macStyle = buf.readUInt16BE(0);
-		italic = (macStyle & 0x02) !== 0;
+		if (fs.readSync(fd, BUF_2, 0, 2, head.offset + 44) === 2) {
+			const macStyle = BUF_2.readUInt16BE(0);
+			italic = (macStyle & 0x02) !== 0;
+		}
 	}
 	// Fallback: post.italicAngle != 0.
 	if (!italic) {
 		const post = tables['post'];
 		if (post && post.length >= 8) {
-			const buf = Buffer.alloc(4);
-			fs.readSync(fd, buf, 0, 4, post.offset + 4);
-			// italicAngle is Fixed (16.16); non-zero means italic.
-			const fixed = buf.readInt32BE(0);
-			if (fixed !== 0) italic = true;
+			if (fs.readSync(fd, BUF_4, 0, 4, post.offset + 4) === 4) {
+				// italicAngle is Fixed (16.16); non-zero means italic.
+				const fixed = BUF_4.readInt32BE(0);
+				if (fixed !== 0) italic = true;
+			}
 		}
 	}
 
@@ -230,9 +235,8 @@ function parseFontFileSync(filePath) {
 		return [];
 	}
 	try {
-		const sigBuf = Buffer.alloc(4);
-		fs.readSync(fd, sigBuf, 0, 4, 0);
-		const sig = sigBuf.readUInt32BE(0);
+		if (fs.readSync(fd, BUF_4, 0, 4, 0) < 4) return [];
+		const sig = BUF_4.readUInt32BE(0);
 		// TTC handled by ttc-parser; here we only do single-face files.
 		if (sig === 0x74746366) return []; // 'ttcf'
 		const face = parseFace(fd, 0);

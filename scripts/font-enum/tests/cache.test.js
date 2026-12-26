@@ -138,3 +138,32 @@ test('getFonts() repopulates the cache (does not error on cache reset)', () => {
 		fs.rmSync(dir, { recursive: true, force: true });
 	}
 });
+
+test('getFonts() reuses cached faces when file mtime is unchanged and re-parses after mtime bump', () => {
+	fontEnum._internal.resetCacheForTests();
+	const dir = makeTempFontDir();
+	try {
+		const fontPath = path.join(dir, 'cached.ttf');
+		fs.writeFileSync(fontPath, buildTTF({ family: 'Original', style: 'Regular' }));
+		// Pin an explicit whole-second mtime to avoid sub-millisecond utimes truncation.
+		const fixedTime = new Date(Math.floor(Date.now() / 1000) * 1000 - 10_000);
+		fs.utimesSync(fontPath, fixedTime, fixedTime);
+
+		const first = JSON.parse(fontEnum.getFonts({ directories: [dir] }));
+		assert.equal(first[fontPath][0].family, 'Original');
+
+		// Overwrite contents while restoring the exact original mtime.
+		fs.writeFileSync(fontPath, buildTTF({ family: 'Updated', style: 'Regular' }));
+		fs.utimesSync(fontPath, fixedTime, fixedTime);
+
+		const cached = JSON.parse(fontEnum.getFonts({ directories: [dir] }));
+		assert.equal(cached[fontPath][0].family, 'Original');
+
+		// Bump mtime so the scanner knows the file changed.
+		bumpMtime(fontPath, 60000);
+		const refreshed = JSON.parse(fontEnum.getFonts({ directories: [dir] }));
+		assert.equal(refreshed[fontPath][0].family, 'Updated');
+	} finally {
+		fs.rmSync(dir, { recursive: true, force: true });
+	}
+});

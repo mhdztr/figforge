@@ -1,11 +1,15 @@
 // Stub implementation of Figma native modules (bindings.node + desktop_rust.node) for Linux
 // These modules are Windows-specific native addons that need stubbing on Linux
 
+const IS_UTILITY_PROCESS = process.type === 'utility' || Boolean(process.parentPort);
+
 let nativeTheme = null;
-try {
-	nativeTheme = require('electron').nativeTheme;
-} catch (e) {
-	// May fail in utility process where electron main APIs aren't available
+if (!IS_UTILITY_PROCESS) {
+	try {
+		nativeTheme = require('electron').nativeTheme;
+	} catch (e) {
+		// May fail outside Electron main process
+	}
 }
 
 // Optional integration with external font agents such as neetly/figma-agent-linux.
@@ -17,6 +21,7 @@ const fs = require('fs');
 const { URL } = require('url');
 
 const FONT_AGENT_URL = process.env.FIGMA_FONT_AGENT_URL || 'http://127.0.0.1:44950/figma/font-files';
+const EXPLICIT_FONT_AGENT_URL = Boolean(process.env.FIGMA_FONT_AGENT_URL);
 const FONT_AGENT_DISABLED = process.env.FIGMA_FONT_AGENT_DISABLED === '1';
 const BUILTIN_FONT_AGENT_DISABLED = process.env.FIGMA_BUILTIN_FONT_AGENT_DISABLED === '1';
 const FONTS_CACHE_TTL_MS = 60_000;
@@ -25,6 +30,15 @@ let cachedAgentFontsJson = null;
 let cachedAgentFontsTimestamp = 0;
 let fetchInProgress = false;
 let builtInFontAgentServer = null;
+let externalAgentDetected = false;
+
+function shouldQueryExternalAgent() {
+	if (FONT_AGENT_DISABLED) return false;
+	if (IS_UTILITY_PROCESS && !EXPLICIT_FONT_AGENT_URL && !BUILTIN_FONT_AGENT_DISABLED) {
+		return false;
+	}
+	return EXPLICIT_FONT_AGENT_URL || BUILTIN_FONT_AGENT_DISABLED || externalAgentDetected;
+}
 
 function normalizeAgentFontsResponse(data) {
 	try {
@@ -42,7 +56,7 @@ function normalizeAgentFontsResponse(data) {
 }
 
 function fetchAgentFontsInBackground() {
-	if (FONT_AGENT_DISABLED || fetchInProgress) return;
+	if (!shouldQueryExternalAgent() || fetchInProgress) return;
 	fetchInProgress = true;
 
 	try {
@@ -70,7 +84,7 @@ function fetchAgentFontsInBackground() {
 }
 
 function getFontsFromExternalAgent() {
-	if (FONT_AGENT_DISABLED) return null;
+	if (!shouldQueryExternalAgent()) return null;
 	if (!cachedAgentFontsJson || Date.now() - cachedAgentFontsTimestamp >= FONTS_CACHE_TTL_MS) {
 		fetchAgentFontsInBackground();
 	}
@@ -103,13 +117,15 @@ function serveKnownFontFile(reqUrl, res) {
 		return;
 	}
 
-	// Refresh the cache, then only serve files that the scanner identified as
-	// fonts. This keeps the local helper from becoming an arbitrary file server.
-	try {
-		fontEnum.getFonts();
-	} catch (_err) {
-		sendAgentJson(res, 500, JSON.stringify({ error: 'font scan failed' }));
-		return;
+	// Check the warm cache first; only rescan on a miss so serving multiple
+	// font files does not re-stat the whole font directory per request.
+	if (!fontEnum.hasKnownFontFile(filePath)) {
+		try {
+			fontEnum.getFonts();
+		} catch (_err) {
+			sendAgentJson(res, 500, JSON.stringify({ error: 'font scan failed' }));
+			return;
+		}
 	}
 
 	if (!fontEnum.hasKnownFontFile(filePath)) {
@@ -131,7 +147,7 @@ function serveKnownFontFile(reqUrl, res) {
 }
 
 function startBuiltInFontAgent() {
-	if (BUILTIN_FONT_AGENT_DISABLED || builtInFontAgentServer || !fontEnum) return;
+	if (IS_UTILITY_PROCESS || BUILTIN_FONT_AGENT_DISABLED || builtInFontAgentServer || !fontEnum) return;
 
 	let bindUrl;
 	try {
@@ -170,20 +186,25 @@ function startBuiltInFontAgent() {
 		}
 	});
 
+	server.keepAliveTimeout = 1000;
 	server.on('error', (err) => {
 		// EADDRINUSE normally means the user already runs figma-agent-linux.
-		// Keep startup non-fatal and let getFonts() use the native scanner fallback.
-		if (err && err.code !== 'EADDRINUSE') {
+		// Query that external agent in the background and keep startup non-fatal.
+		if (err && err.code === 'EADDRINUSE') {
+			externalAgentDetected = true;
+			fetchAgentFontsInBackground();
+		} else if (err) {
 			console.error('[figma-native-stub] built-in font helper failed:', err.message);
 		}
 	});
 	server.listen(port, hostname, () => {
 		builtInFontAgentServer = server;
+		server.unref();
 	});
 }
 
 // ---- bindings.node stubs ----
-// All methods that xe.* references in main.js
+// Full parity with Figma 126.13.7 main.js native bindings contract.
 
 module.exports = {
 	// System detection
@@ -192,15 +213,22 @@ module.exports = {
 	getCurrentKeyboardLayout: () => 'com.apple.keylayout.US',
 	getExecutableVersion: () => '0.0.0',
 	getBundleVersion: () => '0',
+	getCodeSigningStatus: () => 'not_applicable',
 	getAppPathForProtocol: () => '',
-	getActiveNSScreens: () => [],
+	getActiveNSScreens: () => '[]',
 	getOSNotificationsEnabled: () => true,
+	isLowPowerModeEnabled: () => false,
+	getAppleIntelligenceStatus: () => 'unknown',
+	generateSubjectMaskForImage: async () => { throw new Error('Subject detection is only available on macOS.'); },
 
 	// Window management
 	isWindowUnderPoint: () => false,
 	getWindowUnderCursor: () => null,
 	getWindowScreenshot: () => null,
 	forceFocusWindow: () => {},
+	hideWindowFromAccessibility: () => {},
+	disableWindowAnimations: () => {},
+	moveMouseTo: () => {},
 
 	// Panel management (macOS-specific NSPanel)
 	makePanel: () => null,
@@ -211,20 +239,27 @@ module.exports = {
 	getPanelVisibility: () => false,
 
 	// GPU stats (Windows-specific)
-	getWindowsGPUStats: () => ({}),
+	getWindowsGPUStats: () => [],
 	getGpuProcessMemorySharedUsageMB: () => 0,
 	getGpuProcessMemoryDedicatedUsageMB: () => 0,
-	getGpu3dUsageAsync: (callback) => { if (callback) callback(0); },
+	getGpu3dUsageAsync: async (callback) => {
+		if (callback) callback(0);
+		return 0;
+	},
+
+	// Memory pressure listener (macOS-specific)
+	startMemoryPressureListener: () => () => {},
 
 	// Cursor/Eyedropper (Windows/macOS native)
-	startEyedropperSession: () => {},
+	startEyedropperSession: () => ({ __eyedropperSessionHandle: true }),
 	stopEyedropperSession: () => {},
 	sampleEyedropperAtPoint: () => null,
 	setEyedropperCursor: () => {},
 	setDefaultCursor: () => {},
+	hasEyedropperPermission: () => false,
 	requestEyedropperPermission: () => true,
 	updateEyedropperColorSpace: () => {},
-	startCursorTracker: () => {},
+	startCursorTracker: () => () => {},
 
 	// Haptic feedback (macOS-specific)
 	triggerHaptic: () => {},
@@ -237,7 +272,11 @@ module.exports = {
 	setMenuShortcuts: () => {},
 
 	// Spellcheck / Dictionary
-	SetDictionary: () => {},
+	CheckSpelling: () => [],
+	SetDictionary: () => false,
+	AddWord: () => false,
+	IgnoreWord: () => false,
+	GetCorrectionsForMisspelling: () => [],
 	GetAvailableDictionaries: () => [],
 
 	// macOS-specific
@@ -247,7 +286,7 @@ module.exports = {
 };
 
 // ---- desktop_rust.node replacement ----
-// Used by main.js directly (kl variable) and by bindings_worker.js utility process.
+// Used by main.js directly and by bindings_worker.js utility process.
 // Provides font enumeration on Windows/macOS via native Rust code; on Linux we
 // reimplement the same JSON contract in pure JavaScript by parsing TTF/OTF/TTC
 // headers directly. See ./font-enum/ for the implementation and tests.
@@ -273,11 +312,15 @@ try {
 	};
 }
 
-fetchAgentFontsInBackground();
+if (shouldQueryExternalAgent() && (IS_UTILITY_PROCESS || BUILTIN_FONT_AGENT_DISABLED)) {
+	fetchAgentFontsInBackground();
+}
 startBuiltInFontAgent();
 
 module.exports.desktop_rust = {
 	getFonts: () => getFontsFromExternalAgent() || fontEnum.getFonts(),
 	getFontsModifiedAt: () => fontEnum.getFontsModifiedAt(),
 	getModifiedFonts: () => fontEnum.getModifiedFonts(),
+	getFontPreview: () => '',
+	getMacOsGpuData: async () => ({ gpuUsagePercent: 0, ramTotal: 0, ramUsage: 0 }),
 };

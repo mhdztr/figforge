@@ -28,7 +28,7 @@ function tryFcList() {
 		// reject and cause this whole branch to silently return nothing.
 		const out = execFileSync('fc-list', [':', 'file'], {
 			encoding: 'utf8',
-			maxBuffer: 32 * 1024 * 1024,
+			maxBuffer: 8 * 1024 * 1024,
 			stdio: ['ignore', 'pipe', 'ignore'],
 			timeout: 10000,
 		});

@@ -3,19 +3,31 @@
 const { findFontFiles, statMTimes } = require('./scanner');
 const { parseAnyFontFileSync } = require('./ttc-parser');
 
+const SCAN_COALESCE_MS = 2000;
+
 // Module-level cache.
 // State:
 //   cachedFonts: Map<filePath, IFontFigmaItem[]>
 //   cachedMTimes: Map<filePath, mtimeMs>
 //   lastScanAt: number  (mtime threshold for getModifiedFonts; 0 means "never scanned")
+//   cachedFontsJson / cachedFontFilesPayloadJson: cached serialized payloads for default scans
 let cachedFonts = new Map();
 let cachedMTimes = new Map();
 let lastScanAt = 0;
+let cachedFontsJson = null;
+let cachedFontFilesPayloadJson = null;
 
 function resetCacheForTests() {
 	cachedFonts = new Map();
 	cachedMTimes = new Map();
 	lastScanAt = 0;
+	cachedFontsJson = null;
+	cachedFontFilesPayloadJson = null;
+}
+
+function invalidatePayloads() {
+	cachedFontsJson = null;
+	cachedFontFilesPayloadJson = null;
 }
 
 function buildResultObject(fontMap) {
@@ -45,39 +57,16 @@ function buildFontFilesObject(fontMap, mtimeMap) {
 	return out;
 }
 
-function fullScan(options) {
-	const paths = findFontFiles(options);
-	const mtimes = statMTimes(paths);
-	const fonts = new Map();
-	for (const [p, mtime] of mtimes.entries()) {
-		const faces = parseAnyFontFileSync(p);
-		if (faces.length > 0) fonts.set(p, faces);
-		else fonts.set(p, []); // remember the path so we don't re-parse on every call
-	}
-	cachedFonts = fonts;
-	cachedMTimes = mtimes;
-	lastScanAt = Date.now();
-	return fonts;
-}
-
-// Public API: returns JSON string mirroring desktop_rust.getFonts() contract.
-function getFonts(options) {
-	const fonts = fullScan(options);
-	// Drop empty arrays from final output to match Figma's expectations
-	// (paths with no parseable faces are uninteresting to the renderer).
+function buildFontsJson(fontMap) {
 	const result = {};
-	for (const [p, faces] of fonts.entries()) {
+	for (const [p, faces] of fontMap.entries()) {
 		if (faces.length > 0) result[p] = faces;
 	}
 	return JSON.stringify(result);
 }
 
-// Returns JSON matching neetly/figma-agent-linux's /figma/font-files endpoint.
-// Figma's web surface probes this localhost helper when the user agent advertises
-// a supported desktop OS, so the packaged app exposes the same shape in-process.
-function getFontFilesPayload(options) {
-	const fonts = fullScan(options);
-	const fontFiles = buildFontFilesObject(fonts, cachedMTimes);
+function buildFontFilesPayloadJson(fontMap, mtimeMap) {
+	const fontFiles = buildFontFilesObject(fontMap, mtimeMap);
 	return JSON.stringify({
 		fontFiles,
 		modified_at: null,
@@ -85,6 +74,61 @@ function getFontFilesPayload(options) {
 		package: 'figma-agent-linux',
 		version: 1,
 	});
+}
+
+function fullScan(options) {
+	if (!options && cachedFonts.size > 0 && Date.now() - lastScanAt < SCAN_COALESCE_MS) {
+		return cachedFonts;
+	}
+
+	const paths = findFontFiles(options);
+	const mtimes = statMTimes(paths);
+	const fonts = new Map();
+	let changed = mtimes.size !== cachedMTimes.size;
+
+	for (const [p, mtime] of mtimes.entries()) {
+		if (cachedMTimes.get(p) === mtime && cachedFonts.has(p)) {
+			fonts.set(p, cachedFonts.get(p));
+		} else {
+			changed = true;
+			const faces = parseAnyFontFileSync(p);
+			fonts.set(p, faces.length > 0 ? faces : []); // remember path so we don't re-parse on every call
+		}
+	}
+
+	cachedFonts = fonts;
+	cachedMTimes = mtimes;
+	lastScanAt = Date.now();
+	if (changed) {
+		invalidatePayloads();
+	}
+	return fonts;
+}
+
+// Public API: returns JSON string mirroring desktop_rust.getFonts() contract.
+function getFonts(options) {
+	const fonts = fullScan(options);
+	if (!options) {
+		if (cachedFontsJson === null) {
+			cachedFontsJson = buildFontsJson(fonts);
+		}
+		return cachedFontsJson;
+	}
+	return buildFontsJson(fonts);
+}
+
+// Returns JSON matching neetly/figma-agent-linux's /figma/font-files endpoint.
+// Figma's web surface probes this localhost helper when the user agent advertises
+// a supported desktop OS, so the packaged app exposes the same shape in-process.
+function getFontFilesPayload(options) {
+	const fonts = fullScan(options);
+	if (!options) {
+		if (cachedFontFilesPayloadJson === null) {
+			cachedFontFilesPayloadJson = buildFontFilesPayloadJson(fonts, cachedMTimes);
+		}
+		return cachedFontFilesPayloadJson;
+	}
+	return buildFontFilesPayloadJson(fonts, cachedMTimes);
 }
 
 // Returns the most recent mtime across known font files (in ms).
@@ -111,12 +155,14 @@ function getModifiedFonts(options) {
 	const mtimes = statMTimes(paths);
 	const result = {};
 	const newCachedFonts = new Map();
+	let changed = mtimes.size !== cachedMTimes.size;
 
 	for (const [p, mtime] of mtimes.entries()) {
 		const previousMtime = cachedMTimes.get(p);
 		const isNew = previousMtime === undefined;
 		const isChanged = !isNew && mtime > previousMtime;
 		if (isNew || isChanged) {
+			changed = true;
 			const faces = parseAnyFontFileSync(p);
 			if (faces.length > 0) {
 				result[p] = faces;
@@ -132,6 +178,9 @@ function getModifiedFonts(options) {
 	cachedFonts = newCachedFonts;
 	cachedMTimes = mtimes;
 	lastScanAt = Date.now();
+	if (changed) {
+		invalidatePayloads();
+	}
 	return JSON.stringify(result);
 }
 
