@@ -159,11 +159,11 @@ cd "\$app_dir" || { log_message "Failed to cd to \$app_dir"; exit 1; }
 
 # Execute Electron
 log_message "Executing: \$electron_exec \${electron_args[*]} \$*"
-"\$electron_exec" "\${electron_args[@]}" "\$@" >> "\$log_file" 2>&1
-exit_code=\$?
-log_message "Electron exited with code: \$exit_code"
-log_message '--- Figma Desktop Launcher End ---'
-exit \$exit_code
+if [[ \${FIGMA_DEBUG:-0} == 1 ]]; then
+	"\$electron_exec" "\${electron_args[@]}" "\$@" 2>&1 | tee -a "\$log_file"
+else
+	exec "\$electron_exec" "\${electron_args[@]}" "\$@" >> "\$log_file" 2>&1
+fi
 EOF
 chmod +x "$install_dir/bin/figma-desktop" || exit 1
 echo 'Launcher script created'

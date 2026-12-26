@@ -11,6 +11,7 @@ function launch(options = {}) {
     nvidia_kernel_module_version() { printf '%s' "\${TEST_NV_KERNEL:-}"; }
     nvidia_userspace_version() { printf '%s' "\${TEST_NV_USER:-}"; }
     meminfo_value() { case "$1" in
+      MemTotal) printf '%s' "\${TEST_MEM_TOTAL:-16777216}" ;;
       MemAvailable) printf '%s' "\${TEST_MEM_AVAILABLE:-16777216}" ;;
       SwapTotal) printf '%s' "\${TEST_SWAP_TOTAL:-0}" ;;
     esac; }
@@ -22,7 +23,7 @@ function launch(options = {}) {
     printf 'ARG:%s\\n' "\${electron_args[@]}"`, 'test', launcher], {
     encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
     env: { ...process.env, DISPLAY: ':test', WAYLAND_DISPLAY: '', FIGMA_USE_X11: '',
-      FIGMA_USE_WAYLAND: '', FIGMA_RENDERER: '', ...options.env },
+      FIGMA_USE_WAYLAND: '', FIGMA_RENDERER: '', FIGMA_LOW_MEMORY: '', FIGMA_RENDERER_LIMIT: '', ...options.env },
   }).trim();
   const lines = output === '' ? [] : output.split('\n');
   return {
@@ -138,4 +139,72 @@ test('low memory with swap logs a warning without claiming there is no swap', ()
 test('healthy memory leaves no memory warning', () => {
   const { logs } = launch({ env: { TEST_MEM_AVAILABLE: String(8 * 1024 * 1024), TEST_SWAP_TOTAL: '0' } });
   assert.ok(!logs.some(line => /Memory pressure warning/.test(line)));
+});
+
+test('default auto profile enables lightweight Linux memory flags in one disable-features arg', () => {
+  const { args, logs } = launch();
+  assert.ok(args.includes('--renderer-process-limit=4'));
+  assert.ok(args.includes('--disk-cache-size=104857600'));
+  assert.ok(args.includes('--media-cache-size=16777216'));
+  assert.ok(args.includes('--js-flags=--optimize-for-size'));
+  const disableFlags = args.filter(arg => arg.startsWith('--disable-features='));
+  assert.equal(disableFlags.length, 1);
+  assert.match(disableFlags[0], /CustomTitlebar/);
+  assert.match(disableFlags[0], /SpareRendererForSitePerProcess/);
+  assert.match(disableFlags[0], /BackForwardCache/);
+  assert.ok(logs.some(line => /Memory profile: lightweight \(renderer limit 4\)/.test(line)));
+});
+
+test('auto profile switches to aggressive low-memory on low MemTotal or MemAvailable', () => {
+  for (const memEnv of [
+    { TEST_MEM_TOTAL: String(6 * 1024 * 1024) },
+    { TEST_MEM_AVAILABLE: String(2 * 1024 * 1024) },
+  ]) {
+    const { args, logs } = launch({ env: memEnv });
+    assert.ok(args.includes('--renderer-process-limit=2'));
+    assert.ok(args.includes('--disk-cache-size=52428800'));
+    assert.ok(logs.some(line => /Memory profile: aggressive low-memory \(renderer limit 2\)/.test(line)));
+  }
+});
+
+test('FIGMA_LOW_MEMORY=1, 0, and custom FIGMA_RENDERER_LIMIT are respected', () => {
+  const aggressive = launch({ env: { FIGMA_LOW_MEMORY: '1' } });
+  assert.ok(aggressive.args.includes('--renderer-process-limit=2'));
+  assert.ok(aggressive.args.includes('--disk-cache-size=52428800'));
+
+  const standard = launch({ env: { FIGMA_LOW_MEMORY: '0' } });
+  assert.ok(!standard.args.some(arg => arg.startsWith('--renderer-process-limit=')));
+  assert.ok(!standard.args.some(arg => arg.startsWith('--js-flags=')));
+  assert.deepEqual(standard.args.filter(arg => arg.startsWith('--disable-features=')), ['--disable-features=CustomTitlebar']);
+  assert.ok(standard.logs.some(line => /Memory profile: standard/.test(line)));
+
+  const custom = launch({ env: { FIGMA_RENDERER_LIMIT: '3' } });
+  assert.ok(custom.args.includes('--renderer-process-limit=3'));
+
+  const customStandard = launch({ env: { FIGMA_LOW_MEMORY: '0', FIGMA_RENDERER_LIMIT: '5' } });
+  assert.ok(customStandard.args.includes('--renderer-process-limit=5'));
+});
+
+test('invalid FIGMA_LOW_MEMORY and FIGMA_RENDERER_LIMIT are rejected', () => {
+  assert.throws(() => launch({ env: { FIGMA_LOW_MEMORY: 'maybe' } }), /Invalid FIGMA_LOW_MEMORY/);
+  assert.throws(() => launch({ env: { FIGMA_RENDERER_LIMIT: '0' } }), /Invalid FIGMA_RENDERER_LIMIT/);
+  assert.throws(() => launch({ env: { FIGMA_RENDERER_LIMIT: 'abc' } }), /Invalid FIGMA_RENDERER_LIMIT/);
+});
+
+test('setup_logging truncates launcher.log when it exceeds 1 MiB', () => {
+  const fs = require('node:fs');
+  const os = require('node:os');
+  const tmpCache = fs.mkdtempSync(path.join(os.tmpdir(), 'figma-logcap-'));
+  try {
+    const logDir = path.join(tmpCache, 'figma-desktop-linux');
+    fs.mkdirSync(logDir, { recursive: true });
+    const logFile = path.join(logDir, 'launcher.log');
+    fs.writeFileSync(logFile, Buffer.alloc(1048576 + 4096, 'x'));
+    execFileSync('bash', ['-c', 'source "$1"; setup_logging', 'test', launcher], {
+      env: { ...process.env, XDG_CACHE_HOME: tmpCache },
+    });
+    assert.equal(fs.statSync(logFile).size, 262144);
+  } finally {
+    fs.rmSync(tmpCache, { recursive: true, force: true });
+  }
 });

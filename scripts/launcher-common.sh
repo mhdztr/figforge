@@ -7,6 +7,18 @@ setup_logging() {
 	log_dir="${XDG_CACHE_HOME:-$HOME/.cache}/figma-desktop-linux"
 	mkdir -p "$log_dir" || return 1
 	log_file="$log_dir/launcher.log"
+	# Cap launcher.log at 1 MiB so repeated launches do not grow it unboundedly.
+	if [[ -f $log_file ]]; then
+		local log_size=0
+		log_size=$(wc -c < "$log_file" 2>/dev/null || printf '0')
+		if [[ $log_size =~ ^[0-9]+$ ]] && (( log_size > 1048576 )); then
+			if tail -c 262144 "$log_file" > "$log_file.tmp" 2>/dev/null; then
+				mv -f -- "$log_file.tmp" "$log_file"
+			else
+				rm -f -- "$log_file.tmp"
+			fi
+		fi
+	fi
 }
 
 # Log a message to the log file
@@ -138,6 +150,72 @@ select_renderer() {
 	fi
 }
 
+# Configure Chromium/V8 low-memory flags for Linux hosts.
+# Populates disabled_features (comma-joined once in build_electron_args).
+select_memory_profile() {
+	local mode=${FIGMA_LOW_MEMORY:-auto}
+	local limit_override=${FIGMA_RENDERER_LIMIT:-}
+	local mem_total_kb mem_available_kb aggressive_low_mem=false renderer_limit disk_cache_bytes
+
+	if [[ -n $limit_override && ! $limit_override =~ ^[1-9][0-9]*$ ]]; then
+		echo "Invalid FIGMA_RENDERER_LIMIT: $limit_override (expected positive integer)" >&2
+		return 1
+	fi
+
+	case "$mode" in
+		0)
+			log_message 'Memory profile: standard (FIGMA_LOW_MEMORY=0)'
+			if [[ -n $limit_override ]]; then
+				electron_args+=("--renderer-process-limit=$limit_override")
+			fi
+			return 0
+			;;
+		1)
+			aggressive_low_mem=true
+			;;
+		auto)
+			mem_total_kb=$(meminfo_value MemTotal)
+			mem_available_kb=$(meminfo_value MemAvailable)
+			if [[ $mem_total_kb =~ ^[0-9]+$ ]] && (( mem_total_kb < 8388608 )); then
+				aggressive_low_mem=true
+			elif [[ $mem_available_kb =~ ^[0-9]+$ ]] && (( mem_available_kb < 2621440 )); then
+				aggressive_low_mem=true
+			fi
+			;;
+		*)
+			echo "Invalid FIGMA_LOW_MEMORY: $mode (expected auto, 1, or 0)" >&2
+			return 1
+			;;
+	esac
+
+	if [[ $aggressive_low_mem == true ]]; then
+		renderer_limit=${limit_override:-2}
+		disk_cache_bytes=52428800
+		log_message "Memory profile: aggressive low-memory (renderer limit $renderer_limit)"
+	else
+		renderer_limit=${limit_override:-4}
+		disk_cache_bytes=104857600
+		log_message "Memory profile: lightweight (renderer limit $renderer_limit)"
+	fi
+
+	electron_args+=(
+		"--renderer-process-limit=$renderer_limit"
+		"--disk-cache-size=$disk_cache_bytes"
+		"--media-cache-size=16777216"
+		"--js-flags=--optimize-for-size"
+	)
+	disabled_features+=(
+		'SpareRendererForSitePerProcess'
+		'BackForwardCache'
+		'Translate'
+		'TranslateUI'
+		'OptimizationHints'
+		'MediaRouter'
+		'DialMediaRouteProvider'
+		'AutofillServerCommunication'
+	)
+}
+
 # Build Electron arguments array based on display backend
 # Requires: is_wayland, use_x11_on_wayland to be set
 #           (call detect_display_backend first)
@@ -145,6 +223,7 @@ select_renderer() {
 # The optional package-type argument is accepted by all package launchers.
 build_electron_args() {
 	electron_args=()
+	local -a disabled_features=('CustomTitlebar')
 
 	# Disable Chromium sandbox for all package types. Figma's
 	# web_app_binding_renderer.js preload uses process.getSystemMemoryInfo()
@@ -155,8 +234,12 @@ build_electron_args() {
 	# this for FUSE; deb/rpm need it for the preload.
 	electron_args+=('--no-sandbox')
 
-	# Disable CustomTitlebar for better Linux integration
-	electron_args+=('--disable-features=CustomTitlebar')
+	# Apply low-memory profile and merge all disabled Chromium features into one flag.
+	select_memory_profile || return 1
+	local joined_features
+	local IFS=,
+	joined_features="${disabled_features[*]}"
+	electron_args+=("--disable-features=$joined_features")
 
 	# A package upgrade that installs a newer NVIDIA userspace library while the
 	# previous kernel module is still loaded makes Electron crash with SIGBUS on
