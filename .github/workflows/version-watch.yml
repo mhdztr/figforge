@@ -61,7 +61,8 @@ jobs:
           issue=$(gh issue list --repo "$GITHUB_REPOSITORY" --label version-drift \
             --state open --json number --jq '.[0].number // empty')
           if [[ -n $issue ]]; then
-            gh issue edit "$issue" --repo "$GITHUB_REPOSITORY" --body "$body"
+            gh issue edit "$issue" --repo "$GITHUB_REPOSITORY" \
+              --title "New Figma Desktop version: $selected" --body "$body"
           else
             gh issue create --repo "$GITHUB_REPOSITORY" --label version-drift \
               --title "New Figma Desktop version: $selected" --body "$body"
