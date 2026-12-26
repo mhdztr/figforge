@@ -1,0 +1,17 @@
+// Recorded minified fragments from Figma Desktop 126.13.7 app.asar/main.js.
+// Used to verify that the patch regexes in build.sh still match real targets.
+let e={...nC,backgroundColor:p$(),title:B.name,show:!1,frame:!1,titleBarStyle:"hidden",...le&&{trafficLightPosition:Oo.startsWith("1")?{x:12,
+process.platform==="win32"&&(this.windowsAppMenu=St.Menu.buildFromTemplate(ndt({pluginMenuData:e,editorType:G
+async handleCommandLineArgs(e){let r=e.slice(1),i=[],o=process.platform==="linux";for(let n=0;n<r.length;n++){let s=r[n];if(!(!ir.app.isPackaged&&/(?:^|[/\\])electron\.js$/.test(s))){if(o&&s.startsWith
+this.electronTray.setToolTip(B.name),this.electronTray.on("right-click",()=>{this.electronTray?.popUpContextMenu(mdt())}),this.electronTray.o
+e.setAlwaysOnTop(!0,"pop-up-menu"),e.webContents.on("will-navigate",this.onWillNavigate),e.webContents.on("
+function cee(){return process.platform!=="win32"?!1:we.isSystemDarkMode()}
+et&&this.themeCallback&&is.nativeTheme.addListener("updated",this.themeCallback)
+et&&this.themeCallback&&is.nativeTheme.removeListener("updated",this.themeCallback)
+replaceViewerPreloadedTab(e){if(!this.globalUserSpace){this.viewerPreloadedTab=null;return}this.viewerPreloadedTab=this.createViewerPreloaded
+replaceNewTabPage(e){if(!this.userSpace){Ti.debug("replaceNewTabPage called without userSpace"),this.newTabPage=null;return}let r=this.activeView,i=this.isNewTabShown();if(Ti.debug(`Re
+isNewTabShown(){return this._activeView===this.newTabPage}
+openNewTab(e){if(!S.userIsLoggedIn()||!this.newTabPage){Ti.error(`openNewTab: cannot open new tab page ${!S.userIsLo
+showNewTab(){this.isNewTabShown()&&!this.shellView.webContentsView.webContents.isFocused()||t
+async reloadTray(e){let r=e??ue.lastFocusedWindow,i=r?.userId,o=r?.orgId;if(!S.userIsLoggedIn()&&!i)
+r hh={inactiveDurationForGracePeriod:144e5,gracePeriod:18e5,minTabThreshold:5,minNonDiscardedTabThreshold:3,tabInactivityThreshold:1728e5,discardCheckInterval:36e5},

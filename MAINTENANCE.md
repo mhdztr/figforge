@@ -59,10 +59,10 @@ Download and unpack the nupkg in a scratch dir, then record:
 
 | Item | Command | Expected / action |
 | --- | --- | --- |
-| Electron version | `strings lib/net45/Figma.exe \| grep -oE 'Electron/[0-9]+\.[0-9]+\.[0-9]+' \| head -1` | e.g. `Electron/44.11.3`; build will auto-detect |
+| Electron version | `strings lib/net45/Figma.exe \| grep -oE 'Electron/[0-9]+\.[0-9]+\.[0-9]+' \| head -1` | e.g. `Electron/45.8.0`; build will auto-detect |
 | Chromium version | `strings lib/net45/Figma.exe \| grep -oE 'Chrome/[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+' \| head -1` | Record for issue triage (Mesa/Wayland bugs are Chromium-specific) |
 | asar version | `grep -m1 '"version"' app.asar.contents/package.json` | Must equal selected version |
-| extraction count | Build log `Extracted: N files, Skipped: M` | Baseline 99 / 6; investigate drift |
+| extraction count | Build log `Extracted: N files, Skipped: M` | Baseline 100 / 6 (126.13.7); investigate drift |
 
 ---
 
@@ -70,7 +70,7 @@ Download and unpack the nupkg in a scratch dir, then record:
 
 These are the literal strings the build's `sed` patches operate on. If any count is `0`, the patch is a silent no-op and **must** be repaired before releasing.
 
-| File | Pattern | Baseline count (126.12.7; re-verified 126.12.8) | Purpose |
+| File | Pattern | Baseline count (126.13.7) | Purpose |
 | --- | --- | --- | --- |
 | `main.js` | `frame:!1` | 6 | Force native window frames |
 | `main.js` | `frame:!0` | 0 | Alternative minified false (informational) |
@@ -79,9 +79,14 @@ These are the literal strings the build's `sed` patches operate on. If any count
 | `main.js` | `process.platform==="win32"&&(this.windowsAppMenu=` | 1 | Enable app menu on Linux |
 | `desktop_shell.js` | `frame:!1` / `frame:!0` / `frame:false` | 0 / 0 / 0 | Same as above if present |
 | `shell.html` | `</head>` | 1 | Injection point for CSS patch |
-| `main.js` | `this.electronTray?.popUpContextMenu(` | 1 | Modern tray handler: legacy null-check form is also accepted |
+| `main.js` | `this.electronTray?.popUpContextMenu(` | 1 | Modern tray handler; legacy null-check form is also accepted |
 | `main.js` | `async handleCommandLineArgs(e){let n=e.slice(1)` | 1 | Upstream native Linux argv handling; if present the legacy argv patch is skipped |
 | `main.js` | `setAlwaysOnTop(!0,"pop-up-menu")` | 1 | Tray notification window injection point |
+| `main.js` | `replaceViewerPreloadedTab(e){if(!this.globalUserSpace){` | 1 | Skip speculative viewer tab preload unless `FIGMA_PRELOAD_TABS=1` |
+| `main.js` | `replaceNewTabPage(e){if(!this.userSpace){` | 1 | Create New Tab page lazily on demand unless `FIGMA_PRELOAD_TABS=1` |
+| `main.js` | `async reloadTray(e){` | 1 | Defer hidden tray feed renderer unless `FIGMA_TRAY_FEED=1` or `FIGMA_DEBUG=1` |
+| `main.js` | `inactiveDurationForGracePeriod:144e5` | 1 | Tune inactive background tab discarding defaults for Linux |
+| `bindings_worker.js` | `process.parentPort.on("message",` | 1 | Auto-exit idle font utility process after 30s |
 
 Since Phase 1 these are **fail-loud**: the native-frame/title/menu/`</head>` sentinels are asserted before patching, and each regex-based patch aborts the build on no-match. A `0` count now stops the release rather than producing a silently broken client. `scripts/tests/patch-sentinels.test.js` guards the guards.
 
@@ -113,7 +118,7 @@ make build-rpm
 Assert from the log:
 
 - `Detected Electron version from Figma.exe: <expected>`: never the fallback `39.8.6`.
-- `Extracted: 99 files, Skipped: 6` (or explained drift).
+- `Extracted: 100 files, Skipped: 6` (or explained drift).
 - `selected_version: <expected>`.
 - Patch steps report success, not just "Patched …" unconditionally.
 

@@ -2,16 +2,42 @@
 
 All notable changes to **figforge** are documented here. Each entry tracks one Figma Desktop client release; the app itself remains Figma Desktop, with Figma's name, icon and interface unchanged.
 
-## [Unreleased]
+## [126.13.7] - 2026-12-26
+
+New upstream Figma Desktop client (issue #4) paired with Linux memory, startup, and repository cleanup optimizations.
+
+| Component | Version |
+| --- | --- |
+| Figma Desktop | `126.13.7` |
+| Electron | `45.8.0` |
+| Chromium | `156.0.8078.149` |
+
+### Added
+
+- Launcher Linux low-memory profile (`FIGMA_LOW_MEMORY=auto|1|0`, `FIGMA_RENDERER_LIMIT=<N>`): caps renderer processes (4 lightweight, 2 aggressive below 8 GiB total or 2.5 GiB available RAM), caps disk/media caches, passes `--js-flags=--optimize-for-size`, and merges all disabled background Chromium features into a single `--disable-features=...` argument.
+- `scripts/tests/no-emdash.test.js` ensures tracked files stay free of em dashes.
+- `scripts/tests/native-stub.test.js` verifies parity with all Figma `126.13.7` native binding and `desktop_rust` methods plus utility-process safety.
 
 ### Changed
 
+- Deferred speculative viewer tab preloading and background New Tab creation until requested (`FIGMA_PRELOAD_TABS=1` restores eager preloading).
+- Deferred hidden tray feed webview navigation unless `FIGMA_TRAY_FEED=1` or `FIGMA_DEBUG=1`; tray icon, right-click menu, dark/light icon theme, and window restore continue to work normally.
+- Tuned background tab discarding defaults for Linux from 48 hours to 10 minutes of inactivity (checked every 1 minute when 2 or more tabs exist).
+- Font utility worker (`bindings_worker.js`) auto-exits after 30 seconds of inactivity and respawns on demand.
+- `scripts/font-enum/` caches parsed font faces by `mtime` with a 2-second coalescing window, caches serialized JSON payloads for default scans, reduces the `fc-list` buffer ceiling from 32 MiB to 8 MiB, and reuses fixed-size header scratch buffers.
+- `scripts/figma-native-stub.js` skips Electron imports and HTTP server binding in the utility process, eliminates loopback self-polling when the built-in helper owns port `44950`, checks the warm cache before rescanning on `/figma/font-file`, and unrefs its local HTTP server.
+- `.deb` and `.rpm` launchers now use `exec` in normal runs (eliminating an idle parent `bash` process) and mirror `AppRun` behavior when `FIGMA_DEBUG=1`.
+- `frame-fix-wrapper.js` gates verbose logs behind `FIGMA_DEBUG=1`; `launcher-common.sh` caps `launcher.log` at 1 MiB.
+- Build prunes dead Windows `.node`/`.dll`/`.exe` files from `app.asar.unpacked`, removes runtime-unused lockfiles, and drops Electron dev files (`electron.d.ts`, `install.js`, `README.md`, `default_app.asar`).
 - `make check` / `make lint` / `make test` / `make smoke` provide a single local verification entry point; `make checksums` regenerates `SHA256SUMS` in a stable order.
 - Build icon processing detects ImageMagick once and accepts either `magick` (ImageMagick 7) or `convert` (v6 compat) without duplicating dependency logic.
+- Rebased `TRACKED_VERSION`, patch fixtures, and tests to `126.13.7` (retaining `main-js-126.12.7.txt` for legacy tray regression tests).
 
 ### Fixed
 
+- `version-watch.yml` now refreshes the title of an existing open `version-drift` issue alongside its body.
 - `scripts/appimage-toolchain.sh` is now executable like the other scripts in `scripts/`.
+- Removed all em dashes across the repository and GitHub metadata.
 
 ## [126.12.8-r1] - 2026-12-10
 
@@ -165,6 +191,7 @@ First tracked release of the maintained fork. The `RELEASES` manifest still adve
 - Issue #23 (canvas corruption on Fedora 44 / Mesa 26) expected to be resolved by Chromium 152, not yet verified.
 - Users on builds older than June 2026 should upgrade before Figma's **15 December** support cutoff. This release tracks the current client; the December notice shown by older builds is a real server-side version gate, so it is deliberately not hidden by a UI patch.
 
+[126.13.7]: https://github.com/mhdztr/figforge/releases/tag/v126.13.7
 [126.12.8]: https://github.com/mhdztr/figforge/releases/tag/v126.12.8
 [126.12.7-r2]: https://github.com/mhdztr/figforge/releases/tag/v126.12.7-r2
 [126.12.7-r1]: https://github.com/mhdztr/figforge/releases/tag/v126.12.7-r1

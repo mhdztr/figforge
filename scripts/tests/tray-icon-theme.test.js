@@ -6,10 +6,10 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '../..');
 const buildScript = fs.readFileSync(path.join(root, 'build.sh'), 'utf8');
 const mainJs = fs.readFileSync(
-  path.join(__dirname, 'fixtures/main-js-126.12.8.txt'), 'utf8');
+  path.join(__dirname, 'fixtures/main-js-126.13.7.txt'), 'utf8');
 
 // Read the regex literals straight out of build.sh: if a future edit changes a
-// pattern so it no longer matches recorded 126.12.8 code, this test fails.
+// pattern so it no longer matches recorded 126.13.7 code, this test fails.
 function patternFromBuild(name) {
   const match = buildScript.match(new RegExp(`^const ${name} = (/.*/[gimsuy]*);\\s*$`, 'm'));
   assert.ok(match, `build.sh has no regex literal named ${name}`);
@@ -20,8 +20,8 @@ function patternFromBuild(name) {
 test('recorded main.js exposes the Windows-only dark-mode probe', () => {
   const dark = patternFromBuild('darkPattern').exec(mainJs);
   assert.ok(dark, 'darkPattern no longer matches the recorded client');
-  assert.equal(dark[1], 'Xz');
-  assert.equal(dark[2], '_e');
+  assert.equal(dark[1], 'cee');
+  assert.equal(dark[2], 'we');
 });
 
 test('recorded main.js exposes both Windows-only theme listeners', () => {
@@ -35,7 +35,7 @@ test('theme patch drops the platform gate but keeps listener registration', () =
   const [, fnName, binding] = darkPattern.exec(mainJs);
 
   const patchedDark = `function ${fnName}(){return ${binding}.isSystemDarkMode()}`;
-  assert.equal(patchedDark, 'function Xz(){return _e.isSystemDarkMode()}');
+  assert.equal(patchedDark, 'function cee(){return we.isSystemDarkMode()}');
 
   const patchedListeners = mainJs.replace(
     listenerPattern,
@@ -43,11 +43,11 @@ test('theme patch drops the platform gate but keeps listener registration', () =
       `this.themeCallback&&${electron}.nativeTheme.${method}("updated",this.themeCallback)`,
   );
   assert.match(patchedListeners,
-    /this\.themeCallback&&Bs\.nativeTheme\.addListener\("updated",this\.themeCallback\)/);
+    /this\.themeCallback&&is\.nativeTheme\.addListener\("updated",this\.themeCallback\)/);
   assert.match(patchedListeners,
-    /this\.themeCallback&&Bs\.nativeTheme\.removeListener\("updated",this\.themeCallback\)/);
+    /this\.themeCallback&&is\.nativeTheme\.removeListener\("updated",this\.themeCallback\)/);
   assert.doesNotMatch(patchedListeners,
-    /tt&&this\.themeCallback&&Bs\.nativeTheme\./);
+    /et&&this\.themeCallback&&is\.nativeTheme\./);
 });
 
 test('missing patch targets are fatal', () => {

@@ -5,9 +5,9 @@
 | **Status** | Active: Phases 0-4 complete; continuous release train running |
 | **Owner** | `mhdztr` |
 | **Created** | 2026-11-23 |
-| **Last updated** | 2026-11-30 |
+| **Last updated** | 2026-12-26 |
 | **Source of truth** | This file for strategy; [`MAINTENANCE.md`](MAINTENANCE.md) for the per-version runbook |
-| **Target client (current)** | Figma Desktop **126.12.8** (Electron **44.11.5**, Chromium **152.0.7977.169**) |
+| **Target client (current)** | Figma Desktop **126.13.7** (Electron **45.8.0**, Chromium **156.0.8078.149**) |
 | **Hard deadline** | Before Figma's **15 December** support cutoff for the version in the wild |
 
 ---
@@ -306,6 +306,18 @@ Intermittent crashes of the installed `126.12.8` build were traced to the host, 
 | Guards | NVIDIA userspace/module split starts software rendering with a warning; memory pressure under 1.5 GiB is logged with swap state; software mode passes `--enable-unsafe-swiftshader` |
 | Tests | 92 Node tests (90 pass, 2 skipped), `bash -n` and `shellcheck -x` clean |
 | Packages | deb installed and removed in a fresh `debian:bookworm-slim`; rpm installed and removed in `fedora:41`; only the standard shebang rewrite differs |
+
+### 6.4 Continuous release train and Linux RAM optimization: 126.13.7 (2026-12-26)
+
+Updated from `126.12.8` to `126.13.7` (tracking issue #4) alongside an end-to-end Linux memory and startup optimization pass.
+
+| Check | Result |
+| --- | --- |
+| Installer | `Figma-126.13.7-full.nupkg` (`sha256:f9a7cbdc...`); `RELEASES` also matched `126.13.7` |
+| Electron / Chromium | `45.8.0` / `156.0.8078.149` (major Electron and Chromium upgrade) |
+| Patch sentinels | All existing sentinels plus 7 new Linux memory optimization targets matched; 100 files extracted / 6 skipped |
+| RAM optimizations | On-demand New Tab creation, speculative viewer preload skipped, hidden tray feed deferred, inactive tabs discarded after 10 min, mtime-cached font scanner with 30s idle worker exit, Chromium/V8 low-memory flags, dead Windows/dev files pruned |
+| Em-dash cleanup | Removed all em dashes across tracked files and GitHub metadata, guarded by `no-emdash.test.js` |
 
 ---
 
