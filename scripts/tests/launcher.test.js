@@ -208,3 +208,20 @@ test('setup_logging truncates launcher.log when it exceeds 1 MiB', () => {
     fs.rmSync(tmpCache, { recursive: true, force: true });
   }
 });
+
+test('setup_electron_env clears inherited Node/Ozone Electron vars', () => {
+  const out = execFileSync('bash', ['-c', `source "$1"
+    setup_electron_env
+    printf 'RUN_AS_NODE=%s\\nOZONE_HINT=%s\\nFORCE_PACKAGED=%s\\nSYS_TITLE=%s\\n' \
+      "\${ELECTRON_RUN_AS_NODE-<unset>}" "\${ELECTRON_OZONE_PLATFORM_HINT-<unset>}" \
+      "\${ELECTRON_FORCE_IS_PACKAGED-}" "\${ELECTRON_USE_SYSTEM_TITLE_BAR-}"`, 'test', launcher], {
+    encoding: 'utf8',
+    env: { ...process.env, ELECTRON_RUN_AS_NODE: '1', ELECTRON_OZONE_PLATFORM_HINT: 'auto' },
+  });
+  assert.equal(out.trim(), [
+    'RUN_AS_NODE=<unset>',
+    'OZONE_HINT=<unset>',
+    'FORCE_PACKAGED=true',
+    'SYS_TITLE=1',
+  ].join('\n'));
+});

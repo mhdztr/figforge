@@ -1063,6 +1063,12 @@ const nativePattern = /async handleCommandLineArgs\(\w+\)\{let \w+=\w+\.slice\(1
 const pattern = /async handleCommandLineArgs\((\w+)\)\{let (\w+)=(\w+)\.app\.isPackaged\?1:2;if\(\1\.length>\2\)\{let (\w+)=\1\[\2\];if\((\w+)\(\4,\{isExternalOpen:!0\}\)\)return!0;if\((\w+)\.default\.statSync\(\4,\{throwIfNoEntry:!1\}\)\)return await (\w+)\(\4\)\}return!1\}/;
 const m = code.match(pattern);
 if (nativePattern.test(code)) {
+  const nativeAsarGuard = /(async handleCommandLineArgs\(\w+\)\{let \w+=\w+\.slice\(1\),\w+=\[\],\w+=process\.platform===\"linux\"[\s\S]{0,300}?)(\w+)\.push\((\w+)\)/;
+  if (nativeAsarGuard.test(code)) {
+    code = code.replace(nativeAsarGuard, (_, prefix, arr, item) => prefix + '(' + item + '.endsWith(\".asar\")||' + arr + '.push(' + item + '))');
+    fs.writeFileSync('$main_js', code);
+    console.log('handleCommandLineArgs native path guarded against .asar imports');
+  }
   console.log('handleCommandLineArgs already handles Linux argv upstream - skipping patch');
 } else if (m) {
   const [fullMatch, arg, , , innerVar, urlFn, statMod, openFn] = m;

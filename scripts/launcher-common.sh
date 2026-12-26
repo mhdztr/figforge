@@ -282,6 +282,9 @@ build_electron_args() {
 
 # Set common environment variables
 setup_electron_env() {
+	# Guard against shells (e.g. VS Code, Cursor, Antigravity) that force Electron
+	# into Node mode or override the ozone backend selection.
+	unset ELECTRON_RUN_AS_NODE ELECTRON_OZONE_PLATFORM_HINT
 	export ELECTRON_FORCE_IS_PACKAGED=true
 	export ELECTRON_USE_SYSTEM_TITLE_BAR=1
 }
