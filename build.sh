@@ -999,12 +999,31 @@ console.log('Updated package.json: main entry set to frame-fix-entry.js');
 	# Also patch bindings_worker.js - runs as a utility process for font enumeration
 	local worker_js="$app_staging_dir/app.asar.contents/bindings_worker.js"
 	if [[ -f $worker_js ]]; then
-		echo 'Patching native module loading in bindings_worker.js...'
+		echo 'Patching native module loading and idle exit in bindings_worker.js...'
 		sed -i 's|require("./desktop_rust.node")|require("./figma-native-stub.js").desktop_rust|g' "$worker_js"
 		sed -i 's|require("../rust/desktop_rust.node")|require("./figma-native-stub.js").desktop_rust|g' "$worker_js"
+		node -e "
+const fs = require('fs');
+let code = fs.readFileSync('$worker_js', 'utf8');
+const anchor = 'process.parentPort.on(\"message\",';
+if (!code.includes(anchor)) {
+  console.error('ERROR: bindings_worker.js message handler anchor not found');
+  process.exit(1);
+}
+if (!code.includes('__ffIdle')) {
+  const timerSetup = 'let __ffIdle;const __ffArm=()=>{clearTimeout(__ffIdle);__ffIdle=setTimeout(()=>process.exit(0),3e4);__ffIdle.unref?.()};__ffArm();';
+  code = code.replace(anchor, timerSetup + anchor);
+  code = code.replace(/process\.parentPort\.on\(\"message\",(\w+)=>\{/, 'process.parentPort.on(\"message\",\$1=>{__ffArm();');
+  fs.writeFileSync('$worker_js', code);
+  console.log('bindings_worker.js patched: auto-exit after 30s idle');
+} else {
+  console.log('bindings_worker.js idle timer already present');
+}
+" || exit 1
 		echo 'Native module loading patched in bindings_worker.js'
 	else
-		echo 'Warning: bindings_worker.js not found - font utility process may crash'
+		echo 'ERROR: bindings_worker.js not found - cannot patch font utility process' >&2
+		return 1
 	fi
 
 	# Figma 126.10+ swaps all native bindings for empty stubs on Linux in main.js
@@ -1242,6 +1261,48 @@ if (code.includes(oldPattern)) {
 " || exit 1
 	fi
 
+	# ---- Linux memory optimization patches ----
+	# Avoid spawning idle background renderers for speculative viewer/new-tab
+	# preloads and the hidden tray feed, and discard inactive tabs sooner.
+	echo 'Applying Linux memory optimization patches...'
+	if [[ -f $main_js ]]; then
+		node -e "
+const fs = require('fs');
+let code = fs.readFileSync('$main_js', 'utf8');
+
+const viewerPreloadPattern = /replaceViewerPreloadedTab\((\w+)\)\{if\(!this\.globalUserSpace\)\{this\.viewerPreloadedTab=null;return\}/;
+const newTabPreloadPattern = /replaceNewTabPage\((\w+)\)\{if\(!this\.userSpace\)\{([^}]+)\}/;
+const isNewTabShownPattern = /isNewTabShown\(\)\{return this\._activeView===this\.newTabPage\}/;
+const openNewTabPattern = /openNewTab\((\w+)\)\{if\(!(\w+)\.userIsLoggedIn\(\)\|\|!this\.newTabPage\)\{/;
+const showNewTabPattern = /showNewTab\(\)\{this\.isNewTabShown\(\)/;
+const trayFeedReloadPattern = /async reloadTray\((\w+)\)\{/;
+const tabDiscardPattern = /inactiveDurationForGracePeriod:144e5,gracePeriod:18e5,minTabThreshold:5,minNonDiscardedTabThreshold:3,tabInactivityThreshold:1728e5,discardCheckInterval:36e5/;
+
+const checks = [
+  ['viewerPreloadPattern', viewerPreloadPattern, m => 'replaceViewerPreloadedTab(' + m[1] + '){if(!this.globalUserSpace||process.env.FIGMA_PRELOAD_TABS!==\"1\"){this.viewerPreloadedTab=null;return}'],
+  ['newTabPreloadPattern', newTabPreloadPattern, m => m[0] + 'if(' + m[1] + '&&process.env.FIGMA_PRELOAD_TABS!==\"1\"){this.newTabPage=null;return}'],
+  ['isNewTabShownPattern', isNewTabShownPattern, () => 'isNewTabShown(){return this.newTabPage!==null&&this._activeView===this.newTabPage}'],
+  ['openNewTabPattern', openNewTabPattern, m => 'openNewTab(' + m[1] + '){if(' + m[2] + '.userIsLoggedIn()&&!this.newTabPage)this.replaceNewTabPage(!1);if(!' + m[2] + '.userIsLoggedIn()||!this.newTabPage){'],
+  ['showNewTabPattern', showNewTabPattern, () => 'showNewTab(){if(!this.newTabPage&&this.userSpace)this.replaceNewTabPage(!1);this.isNewTabShown()'],
+  ['trayFeedReloadPattern', trayFeedReloadPattern, m => 'async reloadTray(' + m[1] + '){if(process.env.FIGMA_TRAY_FEED!==\"1\"&&process.env.FIGMA_DEBUG!==\"1\"){this.setAllowShowWindow(!1);return}'],
+  ['tabDiscardPattern', tabDiscardPattern, () => 'inactiveDurationForGracePeriod:3e5,gracePeriod:12e4,minTabThreshold:2,minNonDiscardedTabThreshold:1,tabInactivityThreshold:6e5,discardCheckInterval:6e4'],
+];
+
+for (const [name, pattern, replacer] of checks) {
+  const match = code.match(pattern);
+  if (!match) {
+    console.error('ERROR: Linux memory optimization pattern not found:', name);
+    process.exit(1);
+  }
+  code = code.replace(pattern, replacer(match));
+  console.log('Memory patch applied:', name);
+}
+
+fs.writeFileSync('$main_js', code);
+console.log('Linux memory optimization patches applied (' + checks.length + '/' + checks.length + ')');
+" || exit 1
+	fi
+
 	cd "$project_root" || exit 1
 	echo 'Patching complete'
 	section_footer 'Patching app.asar'
@@ -1252,11 +1313,17 @@ finalize_app_asar() {
 
 	cd "$app_staging_dir" || exit 1
 
+	# Prune lockfiles that are unused at runtime before repacking.
+	rm -f app.asar.contents/package-lock.json app.asar.contents/node_modules/.package-lock.json
+
 	echo 'Repacking app.asar...'
 	"$asar_exec" pack app.asar.contents app.asar || exit 1
 	echo 'app.asar repacked'
 
-	# Ensure unpacked directory has our stubs
+	# Strip Windows-only native binaries copied during extraction while keeping assets.
+	if [[ -d "$app_staging_dir/app.asar.unpacked" ]]; then
+		find "$app_staging_dir/app.asar.unpacked" -type f \( -name '*.node' -o -name '*.dll' -o -name '*.exe' \) -delete
+	fi
 	mkdir -p "$app_staging_dir/app.asar.unpacked" || exit 1
 
 	# Copy the cursor dropper assets if they exist in unpacked
@@ -1284,7 +1351,8 @@ stage_electron() {
 	echo "Copying from $chosen_electron_module_path to $app_staging_dir/node_modules/"
 	cp -a "$chosen_electron_module_path" "$app_staging_dir/node_modules/" || exit 1
 
-	local staged_electron_bin="$app_staging_dir/node_modules/$electron_dir_name/dist/electron"
+	local staged_electron_dir="$app_staging_dir/node_modules/$electron_dir_name"
+	local staged_electron_bin="$staged_electron_dir/dist/electron"
 	if [[ -f $staged_electron_bin ]]; then
 		echo "Setting executable permission on staged Electron binary: $staged_electron_bin"
 		chmod +x "$staged_electron_bin" || exit 1
@@ -1292,16 +1360,18 @@ stage_electron() {
 		echo "Warning: Staged Electron binary not found at expected path: $staged_electron_bin"
 	fi
 
-	# Copy Electron resources (locale files etc.)
-	local electron_resources_src="$chosen_electron_module_path/dist/resources"
-	electron_resources_dest="$app_staging_dir/node_modules/$electron_dir_name/dist/resources"
-	if [[ -d $electron_resources_src ]]; then
-		echo 'Copying Electron locale resources...'
-		mkdir -p "$electron_resources_dest" || exit 1
-		cp -a "$electron_resources_src"/* "$electron_resources_dest/" || exit 1
-		echo 'Electron locale resources copied'
+	# Prune dev-only Electron files unused at runtime (keep LICENSE and LICENSES.chromium.html).
+	rm -f \
+		"$staged_electron_dir/electron.d.ts" \
+		"$staged_electron_dir/install.js" \
+		"$staged_electron_dir/README.md" \
+		"$staged_electron_dir/dist/resources/default_app.asar"
+
+	electron_resources_dest="$staged_electron_dir/dist/resources"
+	if [[ -d $electron_resources_dest ]]; then
+		echo "Electron resources staged at $electron_resources_dest"
 	else
-		echo "Warning: Electron resources directory not found at $electron_resources_src"
+		echo "Warning: Electron resources directory not found at $electron_resources_dest"
 	fi
 
 	section_footer 'Staging Electron'

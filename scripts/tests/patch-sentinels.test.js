@@ -55,11 +55,30 @@ test('argv patch recognises Figma native Linux handling and fails loud otherwise
 });
 
 test('every patching node block is fatal on failure', () => {
-	// The three JS patch blocks that used to warn-and-continue must now abort.
+	// The JS patch blocks that transform Figma's bundles must abort on failure.
 	const blocks = [
 		/handleCommandLineArgs patched for Linux argv[\s\S]*?\n" \|\| exit 1/,
 		/Tray context menu patched[\s\S]*?\n" \|\| exit 1/,
 		/Tray notification CSS fixes[\s\S]*?\n" \|\| exit 1/,
+		/bindings_worker\.js patched: auto-exit after 30s idle[\s\S]*?\n" \|\| exit 1/,
+		/Linux memory optimization patches applied[\s\S]*?\n" \|\| exit 1/,
 	];
 	for (const pattern of blocks) assert.match(buildScript, pattern);
+});
+
+test('Linux memory optimization patch checks every required target', () => {
+	for (const name of [
+		'viewerPreloadPattern',
+		'newTabPreloadPattern',
+		'isNewTabShownPattern',
+		'openNewTabPattern',
+		'showNewTabPattern',
+		'trayFeedReloadPattern',
+		'tabDiscardPattern',
+	]) {
+		has(`const ${name} = /`);
+	}
+	has('ERROR: Linux memory optimization pattern not found:');
+	has('ERROR: bindings_worker.js message handler anchor not found');
+	has('ERROR: bindings_worker.js not found');
 });

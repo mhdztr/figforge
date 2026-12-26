@@ -2,7 +2,12 @@
 const Module = require('module');
 const originalRequire = Module.prototype.require;
 
-console.log('[Frame Fix] Wrapper loaded');
+const DEBUG = process.env.FIGMA_DEBUG === '1';
+const debugLog = (...args) => {
+	if (DEBUG) console.log(...args);
+};
+
+debugLog('[Frame Fix] Wrapper loaded');
 
 const WIN_USER_AGENT = `Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${process.versions.chrome} Safari/537.36`;
 
@@ -28,7 +33,7 @@ Module.prototype.require = function(id) {
 	if (id === 'electron' || id === 'electron/main') {
 		// Build patches once from the real electron module
 		if (!PatchedBrowserWindow) {
-			console.log('[Frame Fix] Intercepting electron module');
+			debugLog('[Frame Fix] Intercepting electron module');
 			const OriginalBrowserWindow = result.BrowserWindow;
 			const OriginalWebContentsView = result.WebContentsView;
 			const OriginalBrowserView = result.BrowserView;
@@ -41,9 +46,9 @@ Module.prototype.require = function(id) {
 					const isTrayWindow = preloadPath.includes('tray_binding_renderer');
 
 					if (isTrayWindow) {
-						console.log('[Frame Fix] Tray notification BrowserWindow detected');
+						debugLog('[Frame Fix] Tray notification BrowserWindow detected');
 					} else {
-						console.log('[Frame Fix] BrowserWindow constructor called');
+						debugLog('[Frame Fix] BrowserWindow constructor called');
 					}
 
 					if (process.platform === 'linux') {
@@ -56,7 +61,7 @@ Module.prototype.require = function(id) {
 						// Remove custom titlebar options
 						delete options.titleBarStyle;
 						delete options.titleBarOverlay;
-						console.log(`[Frame Fix] Modified frame from ${originalFrame} to true`);
+						debugLog(`[Frame Fix] Modified frame from ${originalFrame} to true`);
 					}
 					super(options);
 
@@ -145,9 +150,9 @@ Module.prototype.require = function(id) {
 											frameW = fw;
 											frameH = fh;
 											calibrated = true;
-											console.log(`[Frame Fix] Frame overhead calibrated: ${fw}x${fh}`);
+											debugLog(`[Frame Fix] Frame overhead calibrated: ${fw}x${fh}`);
 										} else {
-											console.log(`[Frame Fix] Calibration failed, using fallback. win=${winW}x${winH} content=${cb.width}x${cb.height}`);
+											debugLog(`[Frame Fix] Calibration failed, using fallback. win=${winW}x${winH} content=${cb.width}x${cb.height}`);
 											// Fallback: assume zero frame overhead (safe for XWayland/Wayland)
 											frameW = 0;
 											frameH = 0;
@@ -161,7 +166,7 @@ Module.prototype.require = function(id) {
 							this.once('show', () => {
 								setTimeout(() => {
 									if (this.isDestroyed() || calibrated) return;
-									console.log('[Frame Fix] Fallback calibration via show event');
+									debugLog('[Frame Fix] Fallback calibration via show event');
 									const [winW, winH] = this.getSize();
 									const cb = origGetContentBounds();
 									const fw = winW - cb.width;
@@ -172,20 +177,20 @@ Module.prototype.require = function(id) {
 										frameH = fh;
 									}
 									calibrated = true;
-									console.log(`[Frame Fix] Fallback calibrated: ${frameW}x${frameH}`);
+									debugLog(`[Frame Fix] Fallback calibrated: ${frameW}x${frameH}`);
 								}, 500);
 							});
 						}
 
 						// Debug: open DevTools for tray notification window
-						if (isTrayWindow && process.env.FIGMA_DEBUG === '1') {
-							console.log('[Frame Fix] DEBUG: Opening DevTools for tray window');
+						if (isTrayWindow && DEBUG) {
+							debugLog('[Frame Fix] DEBUG: Opening DevTools for tray window');
 							this.webContents.on('dom-ready', () => {
 								this.webContents.openDevTools({ mode: 'detach' });
 							});
 						}
 
-						console.log('[Frame Fix] Linux patches applied');
+						debugLog('[Frame Fix] Linux patches applied');
 					}
 				}
 			};
@@ -225,18 +230,18 @@ Module.prototype.require = function(id) {
 			// Intercept Menu.setApplicationMenu to hide menu bar on Linux
 			const originalSetAppMenu = OriginalMenu.setApplicationMenu.bind(OriginalMenu);
 			patchedSetApplicationMenu = function(menu) {
-				console.log('[Frame Fix] Intercepting setApplicationMenu');
+				debugLog('[Frame Fix] Intercepting setApplicationMenu');
 				originalSetAppMenu(menu);
 				if (process.platform === 'linux') {
 					for (const win of PatchedBrowserWindow.getAllWindows()) {
 						if (win.isDestroyed()) continue;
 						win.setMenuBarVisibility(false);
 					}
-					console.log('[Frame Fix] Menu bar hidden on all windows');
+					debugLog('[Frame Fix] Menu bar hidden on all windows');
 				}
 			};
 
-			console.log('[Frame Fix] Patches built successfully');
+			debugLog('[Frame Fix] Patches built successfully');
 		}
 
 		// Return a Proxy that intercepts property access on the electron module.
