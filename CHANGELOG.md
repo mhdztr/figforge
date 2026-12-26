@@ -12,6 +12,12 @@ New upstream Figma Desktop client (issue #4) paired with Linux memory, startup, 
 | Electron | `45.8.0` |
 | Chromium | `156.0.8078.149` |
 
+| Artifact | Size | SHA-256 |
+| --- | --- | --- |
+| `figma-desktop-126.13.7-amd64.AppImage` | 114 MiB | `0e2958b0de33bd0e28d6ca7cad0c683411afc16bdd2e93f6b46bb4fc297a93b1` |
+| `figma-desktop_126.13.7_amd64.deb` | 92 MiB | `914e51b7f74a75babc8cc4a9562765b9c68f7ce74a45a066040786d36933737f` |
+| `figma-desktop-126.13.7-1.x86_64.rpm` | 96 MiB | `f3f0f99014e40970d7eae1615f662398c1d76fb27ba4eebc9de67b1194ebb40f` |
+
 ### Added
 
 - Launcher Linux low-memory profile (`FIGMA_LOW_MEMORY=auto|1|0`, `FIGMA_RENDERER_LIMIT=<N>`): caps renderer processes (4 lightweight, 2 aggressive below 8 GiB total or 2.5 GiB available RAM), caps disk/media caches, passes `--js-flags=--optimize-for-size`, and merges all disabled background Chromium features into a single `--disable-features=...` argument.
@@ -37,7 +43,23 @@ New upstream Figma Desktop client (issue #4) paired with Linux memory, startup, 
 
 - `version-watch.yml` now refreshes the title of an existing open `version-drift` issue alongside its body.
 - `scripts/appimage-toolchain.sh` is now executable like the other scripts in `scripts/`.
+- `setup_electron_env` now unsets inherited `ELECTRON_RUN_AS_NODE` and `ELECTRON_OZONE_PLATFORM_HINT` so launching from IDE terminals does not start Electron in Node mode.
+- Native Linux `handleCommandLineArgs` is guarded to skip `.asar` paths so `app.asar` is no longer passed to `file_import` on startup.
 - Removed all em dashes across the repository and GitHub metadata.
+
+### Verified
+
+| Check | Result |
+| --- | --- |
+| Automated suite | 104 tests: 102 pass, 0 fail, 2 skipped (native `dpkg-deb`/`rpmbuild` absent on host) |
+| `bash -n` + `shellcheck -x` | Pass (Docker `koalaman/shellcheck:stable`) |
+| AppImage runtime smoke | Pass (`appimage-smoke.sh`) |
+| AppImage build | Pass: `126.13.7`, Electron `45.8.0`, 100 extracted / 6 skipped, 7/7 memory patches, `.asar` guard, 30s worker idle exit |
+| `.deb` build + install/purge | Pass in fresh `debian:bookworm-slim`; no Windows `.node`/`.dll`/`.exe` or dev files |
+| `.rpm` build + install/remove | Pass in fresh `fedora:41`; no Windows `.node`/`.dll`/`.exe` or dev files |
+| Live XWayland launch (from `ELECTRON_RUN_AS_NODE=1` shell) | Pass: env unset worked, no `file_import` error, 3 renderers; `bindings_worker.js` exited at ~30s, dropping summed RSS from 1032.8 MiB (10 procs) to 907.5 MiB (9 procs) |
+| `SHA256SUMS` | Verified: all three artifacts `OK` |
+| GitHub em-dash audit | 0 em dashes remaining across repo, releases, issues, PRs, and discussions |
 
 ## [126.12.8-r1] - 2026-12-10
 
